@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#eaf0fb">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" integrity="sha384-GIdEBaqGN9mNkDkMkzMHW8EKUqtpPIe/sLj1X7DIrnc9uPtLROJgmuDlh+3rBw0j" crossorigin="anonymous">
+<link rel="stylesheet" href="style.css">
+<title>민석&amp;동주네 가계부</title>
+</head>
+<body>
+<main>
+  <div id="error" role="alert" hidden><span id="errorText"></span><button id="retry" type="button">다시 시도</button></div>
+
+  <section id="home" hidden>
+    <header class="monthbar">
+      <button id="prev" class="icon" aria-label="이전 달"></button>
+      <h1 id="month" tabindex="-1"></h1>
+      <button id="next" class="icon" aria-label="다음 달"></button>
+      <button id="calendarOpen" class="icon end" type="button" aria-label="달력으로 보기"></button>
+      <button id="searchOpen" class="icon" type="button" aria-label="내역 찾기"></button>
+    </header>
+    <div class="tile main">
+      <p id="caption" class="caption"></p>
+      <p id="total" class="total"></p>
+      <button id="goal" type="button"></button>
+      <div id="trend">
+        <p id="trendText"></p>
+        <div id="plot"></div>
+        <div id="axis"></div>
+      </div>
+    </div>
+    <div id="people" class="bento"></div>
+    <p id="flow" class="tile"></p>
+    <div id="todo" class="bento"></div>
+    <div id="calendar" class="tile" hidden></div>
+    <div id="items" aria-live="polite"></div>
+  </section>
+
+  <section id="amount" class="page" hidden>
+    <header><button class="icon back" aria-label="뒤로"></button></header>
+    <div id="types" class="segment" role="group" aria-label="구분"></div>
+    <h1 id="amountTitle" tabindex="-1"></h1>
+    <output id="amountView" aria-live="polite"></output>
+    <div class="quick" id="quick"></div>
+    <div class="keypad" id="keypad"></div>
+    <button id="toDetail" class="primary" type="button">다음</button>
+  </section>
+
+  <section id="detail" class="page" hidden>
+    <header><button class="icon back" aria-label="뒤로"></button><button id="remove" class="text end" type="button" hidden>삭제</button></header>
+    <button id="amountEdit" class="tile main" type="button" aria-label="금액과 구분 바꾸기"></button>
+    <h1 id="detailTitle" tabindex="-1"></h1>
+    <div id="category" class="grid" role="group" aria-label="분류"></div>
+    <label id="rememberRow" class="check"><input id="remember" type="checkbox"><span>다음부터 이 가게는 이 분류로 적기</span></label>
+    <div id="cardBox">
+      <span class="label" id="cardLabel">무엇으로 냈나요?</span>
+      <p class="hint">현금이면 고르지 않아도 돼요.</p>
+      <div id="card" class="chips" role="group" aria-labelledby="cardLabel"></div>
+      <input id="cardInput" maxlength="20" autocomplete="off" placeholder="예: 하나카드" aria-label="카드 이름 직접 입력">
+    </div>
+    <label for="memo">내용</label>
+    <input id="memo" maxlength="100" autocomplete="off">
+    <label for="date">날짜</label>
+    <input id="date" type="date">
+    <span class="label" id="whoLabel">누가</span>
+    <div id="who" class="segment" role="group" aria-labelledby="whoLabel"></div>
+    <div id="askRow">
+      <p id="askNote" class="hint"></p>
+      <button id="ask" class="secondary" type="button"></button>
+    </div>
+    <button id="save" class="primary" type="button">저장하기</button>
+  </section>
+
+  <section id="search" class="page" hidden>
+    <header><button class="icon back" aria-label="뒤로"></button></header>
+    <h1 tabindex="-1">어떤 내역을 찾을까요?</h1>
+    <form id="searchForm">
+      <input id="searchInput" type="search" maxlength="50" autocomplete="off" enterkeyhint="search" placeholder="예: 쿠팡, 식비, 국민카드" aria-label="가게 이름, 분류, 카드">
+      <button type="submit">찾기</button>
+    </form>
+    <div id="searchBody" aria-live="polite"></div>
+  </section>
+
+  <section id="stats" class="page tab" hidden>
+    <header class="monthbar">
+      <button id="statsPrev" class="icon" aria-label="이전 달"></button>
+      <h1 id="statsTitle" tabindex="-1"></h1>
+      <button id="statsNext" class="icon" aria-label="다음 달"></button>
+    </header>
+    <div id="statsWho" class="segment" role="group" aria-label="누구의 소비"></div>
+    <div id="statsBody" aria-live="polite"></div>
+  </section>
+
+  <section id="notes" class="page tab" hidden>
+    <h1 tabindex="-1">공지</h1>
+    <p class="hint">둘이 같이 보는 글이에요. 누르면 고치거나 지울 수 있어요.</p>
+    <div id="noteList" aria-live="polite"></div>
+  </section>
+
+  <section id="settings" class="page tab" hidden>
+    <h1 id="settingsTitle" tabindex="-1"></h1>
+    <p id="lastAlerts" class="tile"></p>
+    <p id="settingsHint" class="hint">설치할 때 복사해 둔 두 가지를 붙여 넣어 주세요. 이 폰에만 저장돼요.</p>
+    <label for="url">웹 앱 주소</label>
+    <input id="url" type="url" autocomplete="off" placeholder="https://script.google.com/…/exec">
+    <label for="token">토큰</label>
+    <input id="token" type="password" autocomplete="off">
+    <span class="label" id="ownerLabel">누구의 폰인가요?</span>
+    <div id="owner" class="segment" role="group" aria-labelledby="ownerLabel"></div>
+    <button id="saveSettings" class="primary" type="button">연결하기</button>
+  </section>
+
+  <div id="dock" hidden>
+    <nav id="nav" aria-label="메뉴"></nav>
+    <button id="add" class="plus-button" type="button" aria-label="직접 적기"></button>
+    <button id="noteAdd" class="plus-button" type="button" aria-label="공지 적기"></button>
+  </div>
+
+  <dialog id="classify" aria-labelledby="classifyTitle">
+    <p id="classifyItem" class="hint"></p>
+    <h2 id="classifyTitle">어디에 쓴 돈인가요?</h2>
+    <div id="classifyGrid" class="grid"></div>
+    <label id="classifyRememberRow" class="check"><input id="classifyRemember" type="checkbox"><span>다음부터 이 가게는 이 분류로 적기</span></label>
+    <button id="skip" class="secondary" type="button">나중에 할게요</button>
+  </dialog>
+  <dialog id="askBox" aria-labelledby="askTitle">
+    <p id="askItem" class="hint"></p>
+    <h2 id="askTitle"></h2>
+    <p id="askAnswer"></p>
+    <input id="askInput" maxlength="100" autocomplete="off" placeholder="예: 부모님 선물" aria-label="답">
+    <div class="row"><button id="askLater" class="secondary" type="button">나중에</button><button id="askSend" class="primary" type="button"></button></div>
+  </dialog>
+  <dialog id="noteBox" aria-labelledby="noteTitle">
+    <h2 id="noteTitle"></h2>
+    <textarea id="noteInput" rows="5" maxlength="500" placeholder="예: 이번 주 토요일 부모님 댁 방문, 선물은 10만 원 안에서" aria-label="공지 내용"></textarea>
+    <div class="row"><button id="noteCancel" class="secondary" type="button">닫기</button><button id="noteSave" class="primary" type="button">저장하기</button></div>
+    <button id="noteRemove" class="text" type="button">이 공지 지우기</button>
+  </dialog>
+  <dialog id="goalBox" aria-labelledby="goalTitle">
+    <h2 id="goalTitle"></h2>
+    <p class="hint">둘이 합친 금액이에요. 다음 달에도 이어지고, 달마다 바꿀 수 있어요. 50%, 75%, 90%, 100%를 쓸 때마다 알려 드려요.</p>
+    <label for="goalInput">목표 금액</label>
+    <input id="goalInput" inputmode="numeric" autocomplete="off" placeholder="예: 2,000,000">
+    <div class="row"><button id="goalClear" class="secondary" type="button"></button><button id="goalSave" class="primary" type="button">저장하기</button></div>
+  </dialog>
+  <dialog id="confirm" aria-labelledby="confirmTitle">
+    <h2 id="confirmTitle">이 내역을 삭제할까요?</h2>
+    <p class="hint">삭제하면 되돌릴 수 없어요.</p>
+    <div class="row"><button id="no" class="secondary" type="button">닫기</button><button id="yes" class="primary danger" type="button">삭제하기</button></div>
+  </dialog>
+  <div id="toast" role="status"></div>
+</main>
+<script src="stats.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
