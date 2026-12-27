@@ -98,6 +98,27 @@ const Stats = (() => {
     const kept = !check ? [] : report(data, last, today, false).save.filter(s => s.cap && (s.name || !data.goal)).map(({name, cap}) => ({name, cap, amount: name ? sum(now.filter(x => x.category === name && isUsual(x))) : r.total}));
     return {kept, total: r.total, before: before && sum(before), diff, people, rows, up, down, save, shops: group(now.filter(x => x.shop), null, x => x.shop).filter(s => s.amount > 0).slice(0, 3).map(({name, amount}) => ({name, amount})), goal: data.goal, since: complete ? '' : data.first, unsorted: (r.categories.find(c => c.name === '미분류') || {amount: 0}).amount};
   }
-  return {analyze, report, forecast, trend, lastDay};
+  /* 폭 W인 판을 금액에 비례하는 넓이로 나눈다(많이 쓴 순서). 판의 높이도 정해서 준다. 아주 작은 분류도 글씨가 보이게 가장 작은 넓이를 둔다.
+     다섯 개까지라 가능한 나누기를 모두 견줘 너무 좁거나 납작한 칸이 가장 적은 것을 고른다 */
+  const AREA = [0, 50000, 120000, 145000, 145000, 150000], LEAST = [0, 0, .36, .13, .09, .08]; // 분류 수마다 판 전체 넓이와, 가장 작은 칸이 합계에서 차지하는 몫
+  function blocks(amounts, W) {
+    const H = Math.round(AREA[amounts.length] * (W < 300 ? 1.15 : 1) / W);
+    const least = amounts.reduce((s, n) => s + Math.max(n, 0), 0) * LEAST[amounts.length] || 1, sizes = amounts.map(n => Math.max(n, least));
+    const total = list => list.reduce((s, n) => s + n, 0);
+    const split = (list, x, y, w, h) => {
+      if (list.length < 2) return {cost: (Math.max(0, 100 - w) + Math.max(0, 90 - h)) * 5 + Math.max(w / h, h / w), boxes: list.map(() => ({x, y, w, h}))};
+      let best = null;
+      for (let cut = 1; cut < list.length; cut++) {
+        const a = list.slice(0, cut), b = list.slice(cut), part = total(a) / total(list);
+        for (const [one, two] of [[split(a, x, y, w * part, h), split(b, x + w * part, y, w - w * part, h)], [split(a, x, y, w, h * part), split(b, x, y + h * part, w, h - h * part)]]) {
+          const cost = one.cost + two.cost;
+          if (!best || cost < best.cost) best = {cost, boxes: [...one.boxes, ...two.boxes]};
+        }
+      }
+      return best;
+    };
+    return {height: H, boxes: split(sizes, 0, 0, W, H).boxes};
+  }
+  return {blocks, analyze, report, forecast, trend, lastDay};
 })();
 if (typeof module !== 'undefined') module.exports = Stats;
