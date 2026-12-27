@@ -44,6 +44,7 @@ const ICONS = {
   search: '<circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500L21 21"/>',
   calendar: '<rect x="4" y="5" width="16" height="16" rx="4"/><path d="M4 10.500h16M8.500 3v4M15.500 3v4"/>',
   notes: '<path class="f" d="M4.500 9H8l8.300-4.600A1.100 1.100 0 0 1 18 5.400v13.200a1.100 1.100 0 0 1-1.700 1L8 15H4.500A1.500 1.500 0 0 1 3 13.500v-3A1.500 1.500 0 0 1 4.500 9z"/><path d="M21 10v4"/>',
+  cash: '<rect class="f" x="2" y="5.500" width="20" height="13" rx="2.500"/><circle class="c" cx="12" cy="12" r="2.800"/><path class="c" d="M5.500 9v.01M18.500 15v.01"/>',
   card: '<rect class="f" x="2.500" y="5" width="19" height="14" rx="3"/><path class="c" d="M3 10h18M6.500 15h3.500"/>',
   moon: '<path class="f" d="M20 14.500A8.500 8.500 0 1 1 9.500 4a7 7 0 0 0 10.500 10.500z"/>',
   target: '<circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="4.500"/><circle class="f" cx="12" cy="12" r="1.200"/>',
@@ -53,7 +54,7 @@ const ICONS = {
 const svg = name => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] || ICONS.tag}</svg>`;
 
 /* 분류마다 정해 둔 바탕색, 도형(꽃잎 수), 그림 색 */
-const LOOK = {card: ['#dce8ff', 8, '#1b64da'], moon: ['#dfdefa', 8, '#4b47a8'], calendar: ['#fcecc8', 6, '#8f6400'], target: ['#dce8ff', 12, '#1b64da'], '식비': ['#ffe4d0', 8, '#c2500f'], '카페·간식': ['#f3e6da', 12, '#8a5a36'], '생활용품': ['#d8f0f3', 5, '#14727f'], '교통': ['#dce7ff', 4, '#2a5fd0'], '주거·관리비': ['#e0f0d8', 6, '#3f7a2c'], '통신': ['#d5f2e8', 5, '#0f7a66'], '의료': ['#ffe0e0', 4, '#c23b3b'], '경조사': ['#fbe0ef', 8, '#b03a7c'], '쇼핑': ['#e9e1ff', 6, '#6a43c9'], '여가': ['#fcecc8', 12, '#8f6400'], '장보기': ['#e6f2cf', 6, '#557316'], '미용': ['#ffe0ea', 12, '#b8336a'], '여행': ['#d3eefa', 5, '#15698f'], '주유·차량': ['#e0e4f5', 4, '#47558f'], '공과금': ['#fdf0b8', 8, '#7d6300'], '구독료': ['#f1dffb', 5, '#8436ad'], '보험': ['#d3efe0', 6, '#1f7350'], '수입': ['#dce7ff', 12, '#1b64da']};
+const LOOK = {cash: ['#d9f2df', 8, '#23784a'], moon: ['#dfdefa', 8, '#4b47a8'], calendar: ['#fcecc8', 6, '#8f6400'], target: ['#dce8ff', 12, '#1b64da'], '식비': ['#ffe4d0', 8, '#c2500f'], '카페·간식': ['#f3e6da', 12, '#8a5a36'], '생활용품': ['#d8f0f3', 5, '#14727f'], '교통': ['#dce7ff', 4, '#2a5fd0'], '주거·관리비': ['#e0f0d8', 6, '#3f7a2c'], '통신': ['#d5f2e8', 5, '#0f7a66'], '의료': ['#ffe0e0', 4, '#c23b3b'], '경조사': ['#fbe0ef', 8, '#b03a7c'], '쇼핑': ['#e9e1ff', 6, '#6a43c9'], '여가': ['#fcecc8', 12, '#8f6400'], '장보기': ['#e6f2cf', 6, '#557316'], '미용': ['#ffe0ea', 12, '#b8336a'], '여행': ['#d3eefa', 5, '#15698f'], '주유·차량': ['#e0e4f5', 4, '#47558f'], '공과금': ['#fdf0b8', 8, '#7d6300'], '구독료': ['#f1dffb', 5, '#8436ad'], '보험': ['#d3efe0', 6, '#1f7350'], '수입': ['#dce7ff', 12, '#1b64da']};
 const look = name => LOOK[name] || ['#e8ecf3', 8, '#566074'];
 const petals = {4: .09, 5: .08, 6: .07, 8: .07, 12: .045};
 const flower = n => 'M' + Array.from({length: n * 14}, (_, i) => { const t = i * 2 * Math.PI / (n * 14), r = 48 * (1 - petals[n] + petals[n] * Math.cos(n * t)); return (50 + r * Math.cos(t)).toFixed(1) + ' ' + (50 + r * Math.sin(t)).toFixed(1); }).join('L') + 'z';
@@ -367,6 +368,7 @@ const change = diff => Math.abs(diff || 0) >= 1000 ? `<span class="diff">${diff 
 /* 카드사 로고. cards.png에 이 순서로 들어 있다. 로고가 없는 카드는 이름 앞 두 글자로 보여 준다 */
 const LOGOS = [[/^신한/, '#0046ff'], [/^(국민|KB)/, '#e8a200'], [/^카카오페이/, '#cdb600'], [/^우리/, '#0083cb']];
 const cardMark = name => {
+  if (name === '현금') return [look('cash')[0], look('cash')[2], svg('cash')];
   const icon = {'직접 적은 돈': 'edit', '통장 자동이체': 'card', '카드 확인 안 됨': 'card'}[name], n = LOGOS.findIndex(x => x[0].test(name));
   if (icon || n < 0) return ['#e8ecf3', '#566074', icon ? svg(icon) : `<span class="short">${esc(name.slice(0, 2))}</span>`];
   return ['none', LOGOS[n][1], `<span class="logo" style="--n:${n}">${name.includes('체크') ? '<small>체크</small>' : ''}</span>`];
