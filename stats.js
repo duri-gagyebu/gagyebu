@@ -73,7 +73,7 @@ const Stats = (() => {
   }
   /* 끝난 달의 보고서. 그 전달과 견줘 달라진 점과 아낄 점을 찾는다 */
   const FIXED = ['주거·관리비', '공과금', '통신', '구독료', '보험', '의료', '경조사', '미분류']; // 마음먹는다고 바로 줄지 않는 분류
-  function report(data, month, today) {
+  function report(data, month, today, check = true) {
     const r = analyze(data, month, '', today), last = addMonth(month, -1), of = m => data.items.filter(x => x.date.slice(0, 7) === m), now = of(month), before = r.compared ? of(last) : null;
     const diff = before && r.total - sum(before);
     const people = ['민석', '동주'].map(name => { const amount = sum(now.filter(x => x.who === name)); return {name, amount, diff: before && amount - sum(before.filter(x => x.who === name))}; });
@@ -83,14 +83,17 @@ const Stats = (() => {
     });
     const up = changed.filter(c => c.diff > 0).sort((a, b) => b.diff - a.diff).slice(0, 3), down = changed.filter(c => c.diff < 0).sort((a, b) => a.diff - b.diff).slice(0, 3);
     const tenThousand = n => Math.round(n / 10000) * 10000, complete = !!data.first && data.first <= month + '-03', save = [];
-    up.filter(c => !FIXED.includes(c.name) && c.before >= 10000).slice(0, 2).forEach(c => save.push({title: `${c.name}: ${won(c.diff)} 아낄 수 있어요`, text: `그 전달만큼만 쓰면 돼요. 한 달에 ${won(c.before)} 안으로 써 보세요.`}));
+    up.filter(c => !FIXED.includes(c.name) && c.before >= 10000).slice(0, 2).forEach(c => save.push({name: c.name, cap: c.before, title: `${c.name}: ${won(c.diff)} 아낄 수 있어요`, text: `그 전달만큼만 쓰면 돼요. 한 달에 ${won(c.before)} 안으로 써 보세요.`}));
     if (!save.length) {
       const c = r.categories.find(c => !FIXED.includes(c.name) && c.amount >= 50000);
-      if (c) save.push({title: `${c.name}에 가장 많이 썼어요`, text: `${won(c.amount)}이에요. 10%만 줄여도 ${won(Math.round(c.amount / 10000) * 1000)}을 아껴요.`});
+      const less = c && Math.round(c.amount / 10000) * 1000, cap = complete && c ? c.amount - less : 0; // 중간부터 적은 달은 한 달 금액을 몰라서 한도를 권하지 않는다
+      if (c) save.push({name: c.name, cap, title: `${c.name}에 가장 많이 썼어요`, text: `${won(c.amount)}이에요. 10%만 줄여도 ${won(less)}을 아껴요.${cap ? ` 한 달에 ${won(cap)} 안으로 써 보세요.` : ''}`});
     }
     save.push(...r.tips.filter(t => t.habit));
-    if (complete && r.total >= 200000) save.push({title: `한 달 목표는 ${won(tenThousand(r.total * .95))} 어때요?`, text: '이 달보다 5% 적은 금액이에요. 홈에서 목표를 누르면 정할 수 있어요.'});
-    return {total: r.total, before: before && sum(before), diff, people, up, down, save, shops: group(now.filter(x => x.shop), null, x => x.shop).filter(s => s.amount > 0).slice(0, 3).map(({name, amount}) => ({name, amount})), goal: data.goal, since: complete ? '' : data.first, unsorted: (r.categories.find(c => c.name === '미분류') || {amount: 0}).amount};
+    if (complete && r.total >= 200000) save.push({name: '', cap: tenThousand(r.total * .95), title: `한 달 목표는 ${won(tenThousand(r.total * .95))} 어때요?`, text: '이 달보다 5% 적은 금액이에요. 홈에서 목표를 누르면 정할 수 있어요.'});
+    // 그 전달 보고서가 권한 한도를 다시 계산해서 견준다. 목표를 직접 정한 달은 목표 결과가 따로 나온다
+    const kept = !check ? [] : report(data, last, today, false).save.filter(s => s.cap && (s.name || !data.goal)).map(({name, cap}) => ({name, cap, amount: name ? sum(now.filter(x => x.category === name)) : r.total}));
+    return {kept, total: r.total, before: before && sum(before), diff, people, up, down, save, shops: group(now.filter(x => x.shop), null, x => x.shop).filter(s => s.amount > 0).slice(0, 3).map(({name, amount}) => ({name, amount})), goal: data.goal, since: complete ? '' : data.first, unsorted: (r.categories.find(c => c.name === '미분류') || {amount: 0}).amount};
   }
   return {analyze, report, forecast, trend, lastDay};
 })();
