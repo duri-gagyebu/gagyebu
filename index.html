@@ -97,7 +97,7 @@
 
   <section id="notes" class="page tab" hidden>
     <h1 tabindex="-1">공지</h1>
-    <p class="hint">둘이 같이 보는 글이에요. 누르면 고치거나 지울 수 있어요.</p>
+    <p class="hint">공통, 민석, 동주로 나눠 적고 둘 다 볼 수 있어요. 누르면 고치거나 지울 수 있어요.</p>
     <div id="noteList" aria-live="polite"></div>
   </section>
 
@@ -136,6 +136,7 @@
   </dialog>
   <dialog id="noteBox" aria-labelledby="noteTitle">
     <h2 id="noteTitle"></h2>
+    <div id="noteTo" class="segment" role="group" aria-label="어디에 남길까요?"></div>
     <textarea id="noteInput" rows="5" maxlength="500" placeholder="예: 이번 주 토요일 부모님 댁 방문, 선물은 10만 원 안에서" aria-label="공지 내용"></textarea>
     <div class="row"><button id="noteCancel" class="secondary" type="button">닫기</button><button id="noteSave" class="primary" type="button">저장하기</button></div>
     <button id="noteRemove" class="text" type="button">이 공지 지우기</button>

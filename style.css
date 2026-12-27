@@ -139,6 +139,8 @@ button.item:active{background:var(--sand)}
 .note{width:100%;margin-top:8px;white-space:pre-line;font-size:17px;font-weight:600}
 .note small{display:block;margin-bottom:6px;font-size:14px}
 .note em{padding:2px 8px;border-radius:10px;background:var(--blue);color:#fff;font-style:normal;font-weight:700}
+#noteList .hint{margin:4px 8px 0}
+#noteTo{margin-top:16px}
 #noteInput{display:block;width:100%;margin-top:16px;resize:vertical}
 #noteRemove{display:block;margin:8px auto 0}
 

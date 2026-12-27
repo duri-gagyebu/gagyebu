@@ -3,6 +3,7 @@ const $ = id => document.getElementById(id);
 const PAGES = ['home', 'amount', 'detail', 'search', 'stats', 'notes', 'settings'];
 const TYPES = ['지출', '수입', '이체'];
 const PEOPLE = ['민석', '동주'];
+const NOTE_TO = ['공통', ...PEOPLE];
 const NONE = '미분류';
 const CARDS = ['우리카드(체크)', '우리카드', '국민카드', '신한카드', '카카오페이'];
 const MAX = 1000000000;
@@ -302,11 +303,13 @@ function nextAsk() {
 const unseen = () => (info.notes || []).filter(n => n.who !== me() && n.at > (localStorage.getItem('notes-seen') || ''));
 function renderNotes() {
   const list = info.notes || [], fresh = list.filter(n => n.who !== me() && n.at > seenAt);
-  $('noteList').innerHTML = list.map(n => `<button type="button" class="tile note ${n.who === '동주' ? 'p1' : 'p0'}" data-id="${esc(n.id)}"><small>${PEOPLE.includes(n.who) ? face(n.who) : ''}${esc(n.who)} · ${esc(dayName(n.at.slice(0, 10)))} ${esc(n.at.slice(11, 16))}${fresh.includes(n) ? ' · <em>새 글</em>' : ''}</small>${esc(n.text)}</button>`).join('') || '<p class="empty"><b>아직 공지가 없어요</b>같이 기억할 일을 적어 보세요</p>';
+  const tile = n => `<button type="button" class="tile note ${{'민석': 'p0', '동주': 'p1'}[n.to] || ''}" data-id="${esc(n.id)}"><small>${PEOPLE.includes(n.who) ? face(n.who) : ''}${esc(n.who)} · ${esc(dayName(n.at.slice(0, 10)))} ${esc(n.at.slice(11, 16))}${fresh.includes(n) ? ' · <em>새 글</em>' : ''}</small>${esc(n.text)}</button>`;
+  $('noteList').innerHTML = NOTE_TO.map(to => { const mine = list.filter(n => (n.to || '공통') === to); return `<div class="day"><h2>${to}</h2>${mine.length ? `<span>${mine.length}개</span>` : ''}</div>` + (mine.map(tile).join('') || '<p class="hint">아직 적은 글이 없어요</p>'); }).join('');
   if (list.length) localStorage.setItem('notes-seen', list[0].at);
 }
 function openNote(n) {
   note = n; $('noteTitle').textContent = n ? '공지 고치기' : '무엇을 같이 볼까요?';
+  $('noteTo').innerHTML = segment(NOTE_TO, n?.to || '공통');
   $('noteInput').value = n ? n.text : ''; $('noteRemove').hidden = !n;
   $('noteBox').showModal(); $('noteInput').focus();
 }
@@ -383,8 +386,9 @@ const on = (id, selector, run) => { $(id).onclick = e => { const b = e.target.cl
 $('prev').onclick = () => moveMonth(-1);
 $('noteAdd').onclick = () => openNote(null);
 on('noteList', 'button.note', b => openNote(info.notes.find(n => n.id === b.dataset.id)));
+on('noteTo', 'button', b => { $('noteTo').innerHTML = segment(NOTE_TO, b.textContent); });
 $('noteCancel').onclick = () => $('noteBox').close();
-$('noteSave').onclick = () => $('noteInput').value.trim() ? sendNote($('noteSave'), 'note', {id: note?.id, who: me(), text: $('noteInput').value}, '공지를 저장했어요') : $('noteInput').focus();
+$('noteSave').onclick = () => $('noteInput').value.trim() ? sendNote($('noteSave'), 'note', {id: note?.id, who: me(), to: $('noteTo').querySelector('[aria-pressed=true]').textContent, text: $('noteInput').value}, '공지를 저장했어요') : $('noteInput').focus();
 $('noteRemove').onclick = () => sendNote($('noteRemove'), 'noteDelete', {id: note.id}, '공지를 지웠어요');
 // 앱을 다시 꺼내 볼 때, 그리고 보고 있는 동안 15초마다 새 결제와 상대가 적은 내용을 불러온다
 document.addEventListener('visibilitychange', () => { if (idle()) load(); });
