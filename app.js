@@ -5,7 +5,7 @@ const TYPES = ['지출', '수입', '이체'];
 const PEOPLE = ['민석', '동주'];
 const NOTE_TO = ['공통', ...PEOPLE];
 const NONE = '미분류';
-const CARDS = ['우리카드(체크)', '우리카드', '국민카드', '신한카드', '카카오페이'];
+const CARDS = ['우리카드(체크)', '우리카드', '국민카드', '신한카드', '카카오페이', '현금'];
 const MAX = 1000000000;
 const today = () => new Date().toLocaleDateString('sv-SE', {timeZone: 'Asia/Seoul'});
 const shift = (date, days) => { const d = new Date(date + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + days); return d.toISOString().slice(0, 10); };
