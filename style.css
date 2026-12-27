@@ -203,6 +203,7 @@ input:not([type=checkbox],[type=range]):focus,textarea:focus{outline:0;border-co
 
 /* 소비 분석 */
 #statsWho{margin-bottom:8px}
+.more{width:100%;text-align:center;min-height:52px;margin-top:20px;border-radius:26px;background:var(--sand);font-weight:700}
 summary{display:flex;align-items:center;justify-content:center;min-height:52px;margin-top:8px;border-radius:26px;background:var(--sand);font-weight:700;cursor:pointer;list-style:none}
 summary::-webkit-details-marker{display:none}
 details[open]>summary{display:none}

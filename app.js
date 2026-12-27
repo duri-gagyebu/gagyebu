@@ -68,7 +68,7 @@ const big = (n, unit = '원') => `<span class="fit" style="--n:${number(n).lengt
 const subject = p => p === '민석' ? '민석이' : '동주가';
 
 let cfg = {}, items = [], cats = [], month = today().slice(0, 7), who = '', draft = {}, homeY = 0, loadNo = 0, queue = [];
-let info = {planned: [], upcoming: 0, goal: 0, lastAlert: {}, cards: [], asks: [], notes: []}, stats = null, statsWho = '', calendar = false, day = '', found = [], searchNo = 0, askQueue = [], note = null, seenAt = '';
+let info = {planned: [], upcoming: 0, goal: 0, lastAlert: {}, cards: [], asks: [], notes: []}, stats = null, more = false, statsWho = '', calendar = false, day = '', found = [], searchNo = 0, askQueue = [], note = null, seenAt = '';
 const thisMonth = () => today().slice(0, 7);
 const addMonth = (m, n) => { const [y, mm] = m.split('-').map(Number); return new Date(Date.UTC(y, mm - 1 + n, 1)).toISOString().slice(0, 7); };
 
@@ -118,6 +118,7 @@ async function busy(button, text, work) {
 }
 
 let loading = 0, shown = ''; // 지금 화면에 그려진 답
+const lists = {}, statsOf = {}; // 이번에 본 달의 답. 다시 가면 먼저 보여 준다
 function apply(j) {
   shown = JSON.stringify(j);
   items = j.items.sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt)); cats = j.categories; info = j; renderHome(); if (!$('notes').hidden) renderNotes(); if (!$('spent').hidden) renderSpent();
@@ -126,9 +127,9 @@ async function load(quiet) {
   const no = ++loadNo;
   loading++;
   try {
-    const j = await api('list', {month});
+    const j = await api('list', {month, fast: !quiet}); // 처음에는 서버가 기억한 답을 바로 받고, 시트는 15초마다 다시 읽는다
     if (no !== loadNo || (quiet && !idle())) return; // 그사이 다른 달로 넘어갔거나 적기 시작했으면 버린다
-    $('error').hidden = true;
+    $('error').hidden = true; lists[month] = j;
     if (!quiet || JSON.stringify(j) !== shown) apply(j); // 바뀐 게 없으면 다시 그리지 않는다
     if (month === thisMonth()) try { localStorage.setItem('budget-list', JSON.stringify({month, j})); } catch {}
   } catch (e) { if (no === loadNo && !quiet) fail(e.message, true); } finally { loading--; }
@@ -138,7 +139,9 @@ const idle = () => !document.hidden && connected() && !document.querySelector('d
 /* 홈 */
 function moveMonth(n) {
   month = addMonth(month, n);
-  shown = ''; items = []; day = ''; info = {...info, planned: [], goal: 0}; renderHome(); $('items').innerHTML = '<div class="skeleton"></div>'.repeat(4); load();
+  shown = ''; items = []; day = ''; more = false; info = {...info, planned: [], goal: 0};
+  if (lists[month]) apply(lists[month]); else { renderHome(); $('items').innerHTML = '<div class="skeleton"></div>'.repeat(4); }
+  load();
 }
 function dayName(date) {
   if (date === today()) return '오늘';
@@ -181,7 +184,9 @@ function renderHome() {
   $('calendarOpen').setAttribute('aria-pressed', calendar);
   $('calendar').hidden = !calendar;
   if (calendar) renderCalendar(list);
-  $('items').innerHTML = byDay(calendar && day ? list.filter(x => x.date === day) : list) || `<p class="empty"><b>${future ? '나갈 예정인 돈이 없어요' : who ? who + ' 내역이 없어요' : '아직 내역이 없어요'}</b>${future ? '할부와 고정 지출이 있으면 여기에 보여요' : '현금으로 쓴 돈부터 적어 보세요'}</p>`;
+  // 처음에는 내역이 있는 최근 3일만 보여 준다. 합계와 그래프는 한 달 전체로 계산한다
+  const rows = calendar && day ? list.filter(x => x.date === day) : list, third = !more && [...new Set(rows.map(x => x.date))].filter(d => d <= today()).sort().reverse()[2], near = third ? rows.filter(x => x.date >= third) : rows;
+  $('items').innerHTML = byDay(near) + (near.length < rows.length ? `<button type="button" class="more">이전 내역 ${rows.length - near.length}건 더 보기</button>` : '') || `<p class="empty"><b>${future ? '나갈 예정인 돈이 없어요' : who ? who + ' 내역이 없어요' : '아직 내역이 없어요'}</b>${future ? '할부와 고정 지출이 있으면 여기에 보여요' : '현금으로 쓴 돈부터 적어 보세요'}</p>`;
 }
 /* 날짜별 추이: 실선은 쌓인 금액, 점선은 이대로 쓸 때의 월말 예상, 가로 점선은 목표 */
 let trend = [], trendY = 0;
@@ -338,8 +343,8 @@ async function search() {
 /* 소비 분석 */
 async function loadStats() {
   const m = month, [, mm] = m.split('-').map(Number);
-  $('statsTitle').textContent = `${mm}월 분석`; $('statsNext').disabled = m >= thisMonth(); stats = null; renderStats();
-  try { const j = await api('stats', {month: m}); if (m === month) { stats = j; renderStats(); } } catch (e) { fail(e.message); $('statsBody').innerHTML = ''; }
+  $('statsTitle').textContent = `${mm}월 분석`; $('statsNext').disabled = m >= thisMonth(); stats = statsOf[m] || null; renderStats();
+  try { const j = await api('stats', {month: m}), same = JSON.stringify(j) === JSON.stringify(statsOf[m]); statsOf[m] = j; if (m === month && !same) { stats = j; renderStats(); } } catch (e) { fail(e.message); if (!stats) $('statsBody').innerHTML = ''; }
 }
 const change = diff => Math.abs(diff || 0) >= 1000 ? `지난달${month === thisMonth() ? ' 이맘때' : ''}보다 ${won(Math.abs(diff))} ${diff > 0 ? '더' : '덜'}` : '';
 /* 앞의 n개만 보여 주고 나머지는 눌러서 펼친다 */
@@ -487,7 +492,7 @@ $('plot').onpointerdown = $('plot').onpointermove = e => { if (e.type === 'point
 $('plot').oninput = e => pickDay(Number(e.target.value));
 on('people', 'button', b => { who = who === b.dataset.who ? '' : b.dataset.who; renderHome(); });
 const openItem = b => { const id = b.dataset.id, x = {...[...items, ...found].find(i => i.id === id), ...(info.asks || []).find(i => i.id === id)}; draft = {...x, amount: Math.abs(x.amount), cancelled: x.amount < 0, remember: x.canRemember && x.category === NONE}; open('detail'); };
-on('items', 'button.item', openItem); on('searchBody', 'button.item', openItem); on('spentBody', 'button.item', openItem);
+on('items', 'button.item', openItem); on('items', 'button.more', () => { more = true; renderHome(); }); on('searchBody', 'button.item', openItem); on('spentBody', 'button.item', openItem);
 on('statsBody', 'button.tile', b => { if (b.dataset.report) return openReport(b.dataset.report); picked = b.dataset.category; open('spent'); });
 $('add').onclick = () => { draft = {type: '지출', amount: 0, category: NONE, card: '', memo: '', date: today(), who: me()}; open('amount'); };
 
@@ -556,4 +561,7 @@ if (connected()) { show('home'); $('items').innerHTML = '<div class="skeleton"><
   load();
 }
 else show('settings');
+// 화면 파일을 폰에 저장한다. 새 버전을 받으면 홈을 보고 있을 때만 바로 바꾸고, 적는 중이면 다음에 열 때 바뀐다
+navigator.serviceWorker?.register('sw.js').catch(() => {});
+if (navigator.serviceWorker?.controller) navigator.serviceWorker.addEventListener('controllerchange', () => { if (idle()) location.reload(); });
 })();
