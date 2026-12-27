@@ -363,15 +363,10 @@ async function loadStats() {
 /* 앞의 n개만 보여 주고 나머지는 눌러서 펼친다 */
 const fold = (rows, n, box) => box(rows.slice(0, n)) + (rows.length > n ? `<details><summary>${rows.length - n}개 더 보기</summary>${box(rows.slice(n))}</details>` : '');
 const change = diff => Math.abs(diff || 0) >= 1000 ? `<span class="diff">${diff > 0 ? '▲' : '▼'}${man(diff)}만<span class="sr-only"> 원 ${diff > 0 ? '더' : '덜'} 씀</span></span>` : '';
-/* 많이 쓴 다섯 분류는 비중만큼 큰 카드로, 나머지는 펼치면 작은 카드로 */
-function categoryCards(list, changes) {
-  const width = ($('statsBody').clientWidth || 362) - 24, top = list.slice(0, 5), {height, boxes} = Stats.blocks(top.map(x => x.amount), width);
-  const card = (x, place, small, max) => `<button type="button" class="tile${small ? ' small' : ''}" data-category="${esc(x.name)}" style="${place}background:${look(x.name)[0]};--k:${look(x.name)[0]};--c:${look(x.name)[2]};--max:${max}px"><span class="tile-top">${esc(x.name)}${svg(x.name)}</span><span><b>${big(x.amount, '')}</b><small>${x.rate}% ${change(changes[x.name])}</small></span></button>`;
-  const pct = n => (n * 100).toFixed(3) + '%';
-  return `<div class="cats" style="height:${height}px">${top.map((x, i) => { const {x: left, y, w, h} = boxes[i]; return card(x, `left:${pct(left / width)};top:${pct(y / height)};width:calc(${pct(w / width)} - 6px);height:calc(${pct(h / height)} - 6px);`, w < 156 || h < 140, Math.round(Math.min(42, Math.max(18, Math.sqrt(w * h) * .15)))); }).join('')}</div>`
-    + (list.length > 5 ? `<details><summary>${list.length - 5}개 더 보기</summary><div class="cats-rest">${list.slice(5).map(x => card(x, '', true, 18)).join('')}</div></details>` : '');
-}
-const bars = list => fold(list.map(x => `<li><div><span>${esc(x.name)}</span><b>${won(x.amount)}</b></div><div class="bar" aria-hidden="true"><i style="width:${Math.max(x.amount, 0) * 100 / Math.max(...list.map(o => o.amount), 1)}%"></i></div>${x.rate === undefined ? '' : `<small>${x.rate}%</small>`}</li>`), 4, rows => `<ul class="bars tile">${rows.join('')}</ul>`);
+/* 막대는 전체 지출에서 차지하는 비중만큼 찬다 */
+const meterOf = rate => `<span class="bar" aria-hidden="true"><i style="width:${Math.min(Math.max(rate, 0), 100)}%"></i></span>`;
+const categoryRows = (list, changes) => fold(list.map(x => `<button type="button" class="share" data-category="${esc(x.name)}" style="--k:${look(x.name)[0]};--c:${look(x.name)[2]}"><span class="mark">${svg(x.name)}</span><span><span class="line"><b>${esc(x.name)}</b><b>${x.rate}%</b>${change(changes[x.name])}<b>${number(x.amount)}</b></span>${meterOf(x.rate)}</span></button>`), 5, rows => rows.join(''));
+const bars = list => fold(list.map(x => `<li><div><span>${esc(x.name)}</span><b>${won(x.amount)}</b></div>${meterOf(x.rate)}<small>${x.rate}%</small></li>`), 4, rows => `<ul class="bars tile">${rows.join('')}</ul>`);
 function renderStats() {
   $('statsWho').innerHTML = segment(['함께', ...PEOPLE], statsWho || '함께');
   if (!stats) { $('statsBody').innerHTML = '<div class="skeleton"></div>'.repeat(5); return; }
@@ -382,7 +377,7 @@ function renderStats() {
       <ol class="months" aria-label="최근 6개월">${r.months.map(x => `<li${x.month === month ? ' class="on"' : ''}><b>${short(x.amount)}</b><i style="height:${Math.max(x.amount, 0) * 64 / top}px" aria-hidden="true"></i><span>${Number(x.month.slice(5))}월</span></li>`).join('')}</ol></div>
     ${has ? `<button type="button" class="tile open" data-report="${done}"><span class="tile-top">${monthName(done)} 소비 보고서${svg('right')}</span></button>` : ''}
     <div class="panel"><h2>살펴볼 점</h2>${fold(r.tips.map(t => `<div class="tip${t.good ? ' good' : ''}"><b>${esc(t.title)}</b><p>${esc(t.text)}</p></div>`), 2, rows => rows.join('')) || `<p class="hint">${r.compared ? '눈에 띄게 늘어난 지출이 없어요.' : '아직 비교할 내역이 부족해요. 한 달쯤 쌓이면 평소와 비교해서 알려 드려요.'}</p>`}</div>
-    ${r.total > 0 ? `<div class="panel"><h2>분류별</h2><p class="hint">${r.compared ? `${month === thisMonth() ? '지난달 이맘때' : '그 전달'}와 비교했어요. ` : ''}카드가 클수록 많이 쓴 분류예요. 누르면 내역이 보여요.</p>${categoryCards(r.categories, r.changes)}</div><div class="panel"><h2>카드별</h2>${bars(r.cards)}</div>` : ''}`;
+    ${r.total > 0 ? `<div class="panel"><h2>분류별</h2><p class="hint">${r.compared ? `${month === thisMonth() ? '지난달 이맘때' : '그 전달'}와 비교했어요. ` : ''}누르면 내역이 보여요.</p>${categoryRows(r.categories, r.changes)}</div><div class="panel"><h2>카드별</h2>${bars(r.cards)}</div>` : ''}`;
 }
 
 /* 분석에서 고른 분류의 그달 지출 */
