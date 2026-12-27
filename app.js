@@ -1,6 +1,6 @@
 (() => {
 const $ = id => document.getElementById(id);
-const PAGES = ['home', 'amount', 'detail', 'search', 'stats', 'notes', 'settings'];
+const PAGES = ['home', 'amount', 'detail', 'search', 'stats', 'spent', 'notes', 'settings'];
 const TYPES = ['지출', '수입', '이체'];
 const PEOPLE = ['민석', '동주'];
 const NOTE_TO = ['공통', ...PEOPLE];
@@ -81,6 +81,7 @@ function show(page) {
   if (page === 'amount') renderAmount();
   if (page === 'detail') renderDetail();
   if (page === 'stats') loadStats();
+  if (page === 'spent') { renderSpent(); if (!shown && !loading) load(); }
   if (page === 'notes') { seenAt = localStorage.getItem('notes-seen') || ''; renderNotes(); load(); }
   if (page === 'settings') renderSettings();
   $('dock').hidden = !connected() || !TABS.some(t => t[0] === page); renderDock();
@@ -118,7 +119,7 @@ async function busy(button, text, work) {
 let loading = 0, shown = ''; // 지금 화면에 그려진 답
 function apply(j) {
   shown = JSON.stringify(j);
-  items = j.items.sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt)); cats = j.categories; info = j; renderHome(); if (!$('notes').hidden) renderNotes();
+  items = j.items.sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt)); cats = j.categories; info = j; renderHome(); if (!$('notes').hidden) renderNotes(); if (!$('spent').hidden) renderSpent();
 }
 async function load(quiet) {
   const no = ++loadNo;
@@ -232,7 +233,7 @@ function row(x) {
   const kind = x.type !== '지출' ? (x.type === '이체' ? '이체 · 합계 제외' : '수입') : !x.amount ? '<em>금액을 확인해 주세요</em>' : x.category === NONE ? '<em>분류해 주세요</em>' : esc(x.category);
   return `<${x.planned ? 'div class="item planned"' : `button type="button" class="item" data-id="${esc(x.id)}"`}>
     ${badge(x.type === '지출' ? x.category : x.type)}
-    <span><strong>${esc(x.memo || x.category)}</strong><small>${PEOPLE.includes(x.who) ? face(x.who) : ''}${esc(x.who)} · ${kind}${cancelled ? ' · 취소' : ''}${plan}</small>${x.answer ? `<small>답: ${esc(x.answer)}</small>` : x.asked ? `<small><em>${esc(x.asked)} · 이거 뭐예요?</em></small>` : ''}</span>
+    <span><strong>${esc(x.memo || x.category)}</strong><small>${PEOPLE.includes(x.who) ? face(x.who) : ''}${esc(x.who)} · ${kind}${cancelled ? ' · 취소' : ''}${plan}</small>${x.note ? `<small class="memo">${esc(x.note)}</small>` : ''}${x.answer ? `<small>답: ${esc(x.answer)}</small>` : x.asked ? `<small><em>${esc(x.asked)} · 이거 뭐예요?</em></small>` : ''}</span>
     <span class="money ${plus ? 'plus' : x.type === '이체' ? 'mute' : ''}">${plus ? '+' : ''}${number(Math.abs(x.amount))}</span></${x.planned ? 'div' : 'button'}>`;
 }
 
@@ -251,12 +252,13 @@ function renderDetail() {
   $('remove').hidden = !draft.id;
   $('amountEdit').innerHTML = `<span class="tile-top">${esc(draft.type)}${draft.cancelled ? ' 취소' : ''}${svg('edit')}</span><b>${big(draft.amount)}</b>`;
   $('detailTitle').textContent = TITLES[draft.type][1];
+  $(draft.type === '지출' ? 'category' : 'memoBox').before($('detailTitle')); // 수입과 이체는 분류가 없어서 제목 바로 밑이 내용이다
   $('category').hidden = draft.type !== '지출';
   $('category').innerHTML = categoryButtons(draft.category);
   $('rememberRow').hidden = draft.type !== '지출' || !draft.canRemember;
   $('remember').checked = !!draft.remember;
   $('cardBox').hidden = draft.type !== '지출'; renderCards();
-  $('memo').value = draft.memo;
+  $('memo').value = draft.memo; $('noteText').value = draft.note || '';
   $('memo').placeholder = {'지출': '예: 시장 과일가게', '수입': '예: 월급', '이체': '예: 생활비 통장으로'}[draft.type];
   $('date').value = draft.date;
   $('who').innerHTML = segment(PEOPLE, draft.who);
@@ -274,7 +276,7 @@ function renderCards() {
   $('cardInput').hidden = !draft.typing;
   if (draft.typing) $('cardInput').value = draft.card;
 }
-const payload = x => ({date: x.date, time: x.time || '', type: x.type, amount: x.amount, category: cats.includes(x.category) ? x.category : NONE, memo: x.memo, who: x.who, card: x.card || ''});
+const payload = x => ({date: x.date, time: x.time || '', type: x.type, amount: x.amount, category: cats.includes(x.category) ? x.category : NONE, memo: x.memo, who: x.who, card: x.card || '', note: x.note});
 
 /* 분류 정리 */
 function nextUnclassified() {
@@ -340,7 +342,7 @@ async function loadStats() {
 const change = diff => Math.abs(diff || 0) >= 1000 ? `지난달${month === thisMonth() ? ' 이맘때' : ''}보다 ${won(Math.abs(diff))} ${diff > 0 ? '더' : '덜'}` : '';
 /* 앞의 n개만 보여 주고 나머지는 눌러서 펼친다 */
 const fold = (rows, n, box) => box(rows.slice(0, n)) + (rows.length > n ? `<details><summary>${rows.length - n}개 더 보기</summary>${box(rows.slice(n))}</details>` : '');
-const tiles = (list, changes) => fold(list.map(x => `<li class="tile" style="background:${look(x.name)[0]};--k:${look(x.name)[0]};--c:${look(x.name)[2]}"><span class="tile-top">${esc(x.name)}${svg(x.name)}</span><div><b>${big(x.amount, '')}</b><small>${[x.rate + '%', change(changes[x.name])].filter(Boolean).join(' · ')}</small></div></li>`), 5, rows => `<ul class="bento cats">${rows.join('')}</ul>`);
+const tiles = (list, changes) => fold(list.map(x => `<button type="button" class="tile" data-category="${esc(x.name)}" style="background:${look(x.name)[0]};--k:${look(x.name)[0]};--c:${look(x.name)[2]}"><span class="tile-top">${esc(x.name)}${svg(x.name)}</span><div><b>${big(x.amount, '')}</b><small>${[x.rate + '%', change(changes[x.name])].filter(Boolean).join(' · ')}</small></div></button>`), 5, rows => `<div class="bento cats">${rows.join('')}</div>`);
 const bars = list => fold(list.map(x => `<li><div><span>${esc(x.name)}</span><b>${won(x.amount)}</b></div><div class="bar" aria-hidden="true"><i style="width:${Math.max(x.amount, 0) * 100 / Math.max(...list.map(o => o.amount), 1)}%"></i></div>${x.rate === undefined ? '' : `<small>${x.rate}%</small>`}</li>`), 4, rows => `<ul class="bars tile">${rows.join('')}</ul>`);
 function renderStats() {
   $('statsWho').innerHTML = segment(['함께', ...PEOPLE], statsWho || '함께');
@@ -349,8 +351,16 @@ function renderStats() {
   const short = n => n >= 10000 ? Math.round(n / 10000).toLocaleString('ko-KR') + '만' : n > 0 ? '1만↓' : '0';
   $('statsBody').innerHTML = `<div class="tile main"><p class="caption">${statsWho ? subject(statsWho) : '둘이'} 쓴 돈</p><p class="total">${big(r.total)}</p></div>
     <h2>이런 점을 살펴보세요</h2>${fold(r.tips.map(t => `<div class="tile tip${t.good ? ' good' : ''}"><b>${esc(t.title)}</b><p>${esc(t.text)}</p></div>`), 2, rows => rows.join('')) || `<p class="hint">${r.compared ? '눈에 띄게 늘어난 지출이 없어요.' : '아직 비교할 내역이 부족해요. 한 달쯤 쌓이면 평소와 비교해서 알려 드려요.'}</p>`}
-    ${r.total > 0 ? `<h2>분류별</h2>${tiles(r.categories, r.changes)}<h2>카드별</h2>${bars(r.cards)}` : ''}
+    ${r.total > 0 ? `<h2>분류별</h2><p class="hint">누르면 어디에 썼는지 보여요.</p>${tiles(r.categories, r.changes)}<h2>카드별</h2>${bars(r.cards)}` : ''}
     <h2>최근 6개월</h2><ol class="months tile">${r.months.map(x => `<li${x.month === month ? ' class="on"' : ''}><b>${short(x.amount)}</b><i style="height:${Math.max(x.amount, 0) * 96 / top}px" aria-hidden="true"></i><span>${Number(x.month.slice(5))}월</span></li>`).join('')}</ol>`;
+}
+
+/* 분석에서 고른 분류의 그달 지출 */
+let picked = '';
+function renderSpent() {
+  const list = items.filter(x => x.type === '지출' && x.category === picked && (!statsWho || x.who === statsWho));
+  $('spentTitle').textContent = picked;
+  $('spentBody').innerHTML = !shown ? '<div class="skeleton"></div>'.repeat(4) : `<div class="tile main"><p class="caption">${monthName(month)} · ${statsWho || '함께'} · ${list.length}건</p><p class="total">${big(sum(list))}</p></div>${byDay(list)}`;
 }
 
 /* 설정 */
@@ -450,7 +460,8 @@ $('plot').onpointerdown = $('plot').onpointermove = e => { if (e.type === 'point
 $('plot').oninput = e => pickDay(Number(e.target.value));
 on('people', 'button', b => { who = who === b.dataset.who ? '' : b.dataset.who; renderHome(); });
 const openItem = b => { const id = b.dataset.id, x = {...[...items, ...found].find(i => i.id === id), ...(info.asks || []).find(i => i.id === id)}; draft = {...x, amount: Math.abs(x.amount), cancelled: x.amount < 0, remember: x.canRemember && x.category === NONE}; open('detail'); };
-on('items', 'button.item', openItem); on('searchBody', 'button.item', openItem);
+on('items', 'button.item', openItem); on('searchBody', 'button.item', openItem); on('spentBody', 'button.item', openItem);
+on('statsBody', 'button.tile', b => { picked = b.dataset.category; open('spent'); });
 $('add').onclick = () => { draft = {type: '지출', amount: 0, category: NONE, card: '', memo: '', date: today(), who: me()}; open('amount'); };
 
 const setAmount = n => { if (n <= MAX) { draft.amount = n; renderAmount(); } };
@@ -470,6 +481,7 @@ $('cardInput').oninput = e => { draft.card = e.target.value; };
 on('who', 'button', b => { draft.who = b.textContent; $('who').innerHTML = segment(PEOPLE, draft.who); });
 $('remember').onchange = e => { draft.remember = e.target.checked; };
 $('memo').oninput = e => { draft.memo = e.target.value; };
+$('noteText').oninput = e => { draft.note = e.target.value; };
 $('date').oninput = e => { draft.date = e.target.value; };
 $('save').onclick = () => busy($('save'), '저장하고 있어요', async () => {
   const item = payload({...draft, amount: draft.cancelled ? -draft.amount : draft.amount});

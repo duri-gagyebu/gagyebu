@@ -53,6 +53,12 @@
   <section id="detail" class="page" hidden>
     <header><button class="icon back" aria-label="뒤로"></button><button id="remove" class="text end" type="button" hidden>삭제</button></header>
     <button id="amountEdit" class="tile main" type="button" aria-label="금액과 구분 바꾸기"></button>
+    <div id="memoBox">
+      <label for="memo">내용</label>
+      <input id="memo" maxlength="100" autocomplete="off">
+      <label for="noteText">메모</label>
+      <input id="noteText" maxlength="200" autocomplete="off" placeholder="예: 주말에 친구랑">
+    </div>
     <h1 id="detailTitle" tabindex="-1"></h1>
     <div id="category" class="grid" role="group" aria-label="분류"></div>
     <label id="rememberRow" class="check"><input id="remember" type="checkbox"><span>다음부터 이 가게는 이 분류로 적기</span></label>
@@ -62,8 +68,6 @@
       <div id="card" class="chips" role="group" aria-labelledby="cardLabel"></div>
       <input id="cardInput" maxlength="20" autocomplete="off" placeholder="예: 하나카드" aria-label="카드 이름 직접 입력">
     </div>
-    <label for="memo">내용</label>
-    <input id="memo" maxlength="100" autocomplete="off">
     <label for="date">날짜</label>
     <input id="date" type="date">
     <span class="label" id="whoLabel">누가</span>
@@ -93,6 +97,12 @@
     </header>
     <div id="statsWho" class="segment" role="group" aria-label="누구의 소비"></div>
     <div id="statsBody" aria-live="polite"></div>
+  </section>
+
+  <section id="spent" class="page" hidden>
+    <header><button class="icon back" aria-label="뒤로"></button></header>
+    <h1 id="spentTitle" tabindex="-1"></h1>
+    <div id="spentBody"></div>
   </section>
 
   <section id="notes" class="page tab" hidden>
