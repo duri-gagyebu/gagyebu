@@ -44,12 +44,15 @@ const ICONS = {
   search: '<circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500L21 21"/>',
   calendar: '<rect x="4" y="5" width="16" height="16" rx="4"/><path d="M4 10.500h16M8.500 3v4M15.500 3v4"/>',
   notes: '<path class="f" d="M4.500 9H8l8.300-4.600A1.100 1.100 0 0 1 18 5.400v13.200a1.100 1.100 0 0 1-1.700 1L8 15H4.500A1.500 1.500 0 0 1 3 13.500v-3A1.500 1.500 0 0 1 4.500 9z"/><path d="M21 10v4"/>',
+  moon: '<path class="f" d="M20 14.500A8.500 8.500 0 1 1 9.500 4a7 7 0 0 0 10.500 10.500z"/>',
+  target: '<circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="4.500"/><circle class="f" cx="12" cy="12" r="1.200"/>',
+  check: '<path d="M5 12.500l4.500 4.500L19 7.500" stroke-width="3.200"/>', cross: '<path d="M12 5v8.500M12 19h.01" stroke-width="3.600"/>',
   gear: '<path d="M4 7.500h8M19 7.500h1M4 16.500h1M12 16.500h8"/><circle class="f" cx="15.500" cy="7.500" r="2.800"/><circle class="f" cx="8.500" cy="16.500" r="2.800"/>'
 };
 const svg = name => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] || ICONS.tag}</svg>`;
 
 /* 분류마다 정해 둔 바탕색, 도형(꽃잎 수), 그림 색 */
-const LOOK = {'식비': ['#ffe4d0', 8, '#c2500f'], '카페·간식': ['#f3e6da', 12, '#8a5a36'], '생활용품': ['#d8f0f3', 5, '#14727f'], '교통': ['#dce7ff', 4, '#2a5fd0'], '주거·관리비': ['#e0f0d8', 6, '#3f7a2c'], '통신': ['#d5f2e8', 5, '#0f7a66'], '의료': ['#ffe0e0', 4, '#c23b3b'], '경조사': ['#fbe0ef', 8, '#b03a7c'], '쇼핑': ['#e9e1ff', 6, '#6a43c9'], '여가': ['#fcecc8', 12, '#8f6400'], '장보기': ['#e6f2cf', 6, '#557316'], '미용': ['#ffe0ea', 12, '#b8336a'], '여행': ['#d3eefa', 5, '#15698f'], '주유·차량': ['#e0e4f5', 4, '#47558f'], '공과금': ['#fdf0b8', 8, '#7d6300'], '구독료': ['#f1dffb', 5, '#8436ad'], '보험': ['#d3efe0', 6, '#1f7350'], '수입': ['#dce7ff', 12, '#1b64da']};
+const LOOK = {moon: ['#dfdefa', 8, '#4b47a8'], calendar: ['#fcecc8', 6, '#8f6400'], target: ['#dce8ff', 12, '#1b64da'], '식비': ['#ffe4d0', 8, '#c2500f'], '카페·간식': ['#f3e6da', 12, '#8a5a36'], '생활용품': ['#d8f0f3', 5, '#14727f'], '교통': ['#dce7ff', 4, '#2a5fd0'], '주거·관리비': ['#e0f0d8', 6, '#3f7a2c'], '통신': ['#d5f2e8', 5, '#0f7a66'], '의료': ['#ffe0e0', 4, '#c23b3b'], '경조사': ['#fbe0ef', 8, '#b03a7c'], '쇼핑': ['#e9e1ff', 6, '#6a43c9'], '여가': ['#fcecc8', 12, '#8f6400'], '장보기': ['#e6f2cf', 6, '#557316'], '미용': ['#ffe0ea', 12, '#b8336a'], '여행': ['#d3eefa', 5, '#15698f'], '주유·차량': ['#e0e4f5', 4, '#47558f'], '공과금': ['#fdf0b8', 8, '#7d6300'], '구독료': ['#f1dffb', 5, '#8436ad'], '보험': ['#d3efe0', 6, '#1f7350'], '수입': ['#dce7ff', 12, '#1b64da']};
 const look = name => LOOK[name] || ['#e8ecf3', 8, '#566074'];
 const petals = {4: .09, 5: .08, 6: .07, 8: .07, 12: .045};
 const flower = n => 'M' + Array.from({length: n * 14}, (_, i) => { const t = i * 2 * Math.PI / (n * 14), r = 48 * (1 - petals[n] + petals[n] * Math.cos(n * t)); return (50 + r * Math.cos(t)).toFixed(1) + ' ' + (50 + r * Math.sin(t)).toFixed(1); }).join('L') + 'z';
@@ -374,23 +377,45 @@ function renderSpent() {
 /* 월간 보고서: 매월 1일부터 지난달 것이 홈에 뜨고, 한 번 보면 분석 화면에서 다시 볼 수 있다 */
 let reportMonth = '';
 function openReport(m) { reportMonth = m; open('report'); }
-const versus = (diff, before) => Math.abs(diff) < 1000 ? '그 전달과 비슷해요' : `그 전달보다 ${won(Math.abs(diff))}${before > 0 ? `(${Math.round(Math.abs(diff) * 100 / before)}%)` : ''} ${diff > 0 ? '더' : '덜'} 썼어요`;
+/* 이번 달 결과를 날씨로 보여 준다 */
+const cloud = '<path d="M28 78a17 17 0 0 1-1-34 23 23 0 0 1 44-5 20 20 0 0 1 3 39z" fill="#fff" stroke="#b9c8e6" stroke-width="3"/>', sun = (x, y, r) => `<g transform="translate(${x} ${y})"><g stroke="#ffb020" stroke-width="6" stroke-linecap="round">${Array.from({length: 8}, (_, i) => `<path d="M0 ${-r - 8}v-7" transform="rotate(${i * 45})"/>`).join('')}</g><circle r="${r}" fill="#ffc94d" stroke="none"/></g>`;
+const WEATHER = {
+  '맑음': sun(50, 50, 24) + '<path d="M42 47v3M58 47v3M41 57q9 8 18 0" fill="none" stroke="#8a5200" stroke-width="3.500" stroke-linecap="round"/>',
+  '구름 조금': sun(66, 34, 16) + cloud,
+  '비': `<g transform="translate(0 -12)">${cloud}</g><g stroke="#3f82ee" stroke-width="6" stroke-linecap="round"><path d="M32 78l-4 10M51 78l-4 10M70 78l-4 10"/></g>`
+};
+const man = n => (Math.round(Math.abs(n) / 1000) / 10).toLocaleString('ko-KR'); // 만 원 단위
+const arrow = diff => Math.abs(diff) < 1000 ? '<span class="same">비슷</span>' : `<span class="${diff > 0 ? 'up' : 'down'}">${diff > 0 ? '▲' : '▼'} ${man(diff)}<span class="sr-only">만 원 ${diff > 0 ? '늘었어요' : '줄었어요'}</span></span>`;
+const compareTable = (r, m) => {
+  const two = r.before !== null, top = r.rows.slice(0, 7), rest = r.rows.slice(7), add = key => rest.reduce((s, c) => s + c[key], 0);
+  const list = rest.length ? [...top, {name: `그 외 ${rest.length}개`, icon: '기타', amount: add('amount'), before: two && add('before'), diff: two && add('diff')}] : top;
+  const row = (head, c) => `<th scope="row">${head}</th>${two ? `<td>${c.before < 0 ? '−' : ''}${man(c.before)}</td>` : ''}<td><b>${c.amount < 0 ? '−' : ''}${man(c.amount)}</b></td><td>${two ? arrow(c.diff) : `${r.total > 0 ? Math.round(c.amount * 100 / r.total) : 0}%`}</td>`;
+  const month = m => `${Number(m.slice(5))}월`;
+  return `<div class="tile"><table><caption class="sr-only">분류별 지출, 만 원 단위</caption><thead><tr><th scope="col">만 원</th>${two ? `<th scope="col">${month(addMonth(m, -1))}</th>` : ''}<th scope="col">${month(m)}</th><th scope="col">${two ? '차이' : '비중'}</th></tr></thead>
+    <tbody>${list.map(c => `<tr>${row(badge(c.icon || c.name) + esc(c.name), c)}</tr>`).join('')}</tbody><tfoot><tr>${row('합계', {amount: r.total, before: r.before, diff: r.diff})}</tr></tfoot></table></div>`;
+};
 async function loadReport() {
   const m = reportMonth, body = $('reportBody');
   $('reportTitle').textContent = `${monthName(m)} 소비 보고서`; body.innerHTML = '<div class="skeleton"></div>'.repeat(5);
   let r;
   try { r = Stats.report(await api('stats', {month: m}), m, today()); } catch (e) { if (m === reportMonth) { body.innerHTML = ''; fail(e.message); } return; }
   if (m !== reportMonth) return;
-  const rows = list => `<ul class="bars tile">${list.map(c => `<li><div><span>${esc(c.name)}</span><b>${c.diff > 0 ? '+' : '−'}${won(Math.abs(c.diff))}</b></div><small>${won(c.before)} → ${won(c.amount)}${c.diff > 0 && c.top ? ` · ${esc(c.top.name)}에서 ${won(c.top.amount)}` : ''}</small></li>`).join('')}</ul>`;
-  const left = r.goal - r.total;
-  body.innerHTML = `<div class="tile main"><p class="caption">둘이 쓴 돈</p><p class="total">${big(r.total)}</p><p class="caption">${r.before === null ? '' : versus(r.diff, r.before)}</p></div>
-    ${r.goal ? `<div class="tile tip${left >= 0 ? ' good' : ''}"><b>${left >= 0 ? '목표를 지켰어요' : `목표를 ${won(-left)} 넘었어요`}</b><p>목표 ${won(r.goal)}${left > 0 ? `에서 ${won(left)} 남겼어요.` : left ? '보다 많이 썼어요.' : '을 딱 맞게 썼어요.'}</p></div>` : ''}
-    <div class="bento">${r.people.map((p, i) => `<div class="tile p${i}"><span class="tile-top">${p.name}${face(p.name)}</span><div><b>${big(p.amount, '')}</b>${p.diff === null ? '' : `<small>${Math.abs(p.diff) < 1000 ? '그 전달과 비슷' : `${won(Math.abs(p.diff))} ${p.diff > 0 ? '더' : '덜'} 씀`}</small>`}</div></div>`).join('')}</div>
-    ${r.kept.length ? `<h2>지난 조언을 지켰나요?</h2>${r.kept.some(k => k.name) ? '<p class="hint">분류별 금액은 한 번에 10만 원 이상 쓴 돈과 할부, 고정 지출을 뺀 거예요.</p>' : ''}${r.kept.map(k => `<div class="tile tip${k.amount <= k.cap ? ' good' : ''}"><b>${esc(k.name || '전체 지출')}: ${k.amount <= k.cap ? '지켰어요' : won(k.amount - k.cap) + ' 넘었어요'}</b><p>${won(k.cap)} 안으로 써 보자고 했고, ${won(k.amount)} 썼어요.</p></div>`).join('')}` : ''}
-    <h2>그 전달과 달라진 점</h2>${r.before === null ? `<p class="hint">${r.since ? `${dayName(r.since)}부터 적기 시작해서` : '그 전달 내역이 부족해서'} 아직 비교할 수 없어요. 두 달을 꽉 채워 적으면 비교해 드려요.</p>` : (r.up.length ? `<h3>늘었어요</h3>${rows(r.up)}` : '') + (r.down.length ? `<h3>줄었어요</h3>${rows(r.down)}` : '') || '<p class="hint">크게 달라진 분류가 없어요.</p>'}
-    ${r.shops.length ? `<h2>가장 많이 쓴 곳</h2>${bars(r.shops)}` : ''}
-    <h2>${monthName(addMonth(m, 1))}에는 이렇게 아껴 보세요</h2>${r.save.some(t => t.name) ? '<p class="hint">분류별 금액은 한 번에 10만 원 이상 쓴 돈과 할부, 고정 지출을 뺀 거예요.</p>' : ''}${r.save.map(t => `<div class="tile tip"><b>${esc(t.title)}</b><p>${esc(t.text)}</p></div>`).join('') || '<p class="hint">따로 줄일 만한 지출이 보이지 않아요. 지금처럼 쓰면 돼요.</p>'}
-    ${r.unsorted > 0 ? `<p class="hint">분류하지 않은 지출이 ${won(r.unsorted)} 있어요. 분류하면 보고서가 더 정확해져요.</p>` : ''}`;
+  const two = r.before !== null, rate = r.goal ? Math.round(r.total * 100 / r.goal) : 0, over = r.goal > 0 && r.total > r.goal;
+  const sky = r.goal ? (over ? '비' : '맑음') : !two || Math.abs(r.diff) < r.before * .03 ? '구름 조금' : r.diff < 0 ? '맑음' : '비';
+  const share = r.total > 0 ? Math.min(100, Math.max(0, Math.round(r.people[0].amount * 100 / r.total))) : 50;
+  const meter = (percent, bad) => `<div class="bar${bad ? ' over' : ''}" aria-hidden="true"><i style="width:${Math.min(100, Math.max(0, percent))}%"></i></div>`;
+  const change = (c, label) => c ? `<div class="tile ${c.diff > 0 ? 'more-spent' : 'less-spent'}"><span class="tile-top">${label}${badge(c.name)}</span><div><b>${esc(c.name)}</b><small>${c.diff > 0 ? '▲' : '▼'} ${won(Math.abs(c.diff))}</small></div></div>` : '';
+  body.innerHTML = `<div class="tile main sky"><svg viewBox="0 0 100 100" role="img" aria-label="${sky}">${WEATHER[sky]}</svg><p class="caption">둘이 쓴 돈</p><p class="total">${big(r.total)}</p>
+      ${two ? `<p class="chip ${r.diff > 0 ? 'up' : 'down'}">${Math.abs(r.diff) < 1000 ? '그 전달과 비슷' : `${r.diff > 0 ? '▲' : '▼'} ${won(Math.abs(r.diff))} ${r.diff > 0 ? '더' : '덜'} 씀`}</p>` : ''}
+      ${r.goal ? `${meter(rate, over)}<p class="ends"><span>목표 ${won(r.goal)}</span><b>${over ? `${won(r.total - r.goal)} 초과` : '성공'} · ${rate}%</b></p>` : ''}</div>
+    <div class="tile duo"><div class="ends">${r.people.map(p => `<div>${face(p.name)}<div><span>${p.name}</span><b>${number(p.amount)}</b>${two ? `<small class="${Math.abs(p.diff) < 1000 ? 'same' : p.diff > 0 ? 'up' : 'down'}">${Math.abs(p.diff) < 1000 ? '비슷' : `${p.diff > 0 ? '▲' : '▼'} ${number(Math.abs(p.diff))}`}</small>` : ''}</div></div>`).join('')}</div><div class="split" aria-hidden="true"><i style="width:${share}%">${share}%</i><i>${100 - share}%</i></div></div>
+    ${r.up || r.down ? `<div class="bento">${change(r.up, '가장 늘어난 곳')}${change(r.down, '가장 줄어든 곳')}</div>` : ''}
+    ${r.rows.length ? `<h2>한눈에 보기</h2>${compareTable(r, m)}` : ''}${two ? '' : `<p class="hint">${r.since ? `${Number(r.since.slice(5, 7))}월 ${Number(r.since.slice(8))}일부터 적어서` : '그 전달 내역이 적어서'} 비교는 아직 없어요.</p>`}
+    ${r.kept.length ? `<h2>지난 미션 결과</h2><div class="bento">${r.kept.map(k => { const ok = k.amount <= k.cap; return `<div class="tile ${ok ? 'less-spent' : 'more-spent'}"><span class="tile-top">${esc(k.name || '전체 지출')}${badge(k.name || 'target')}</span><div><b class="verdict">${svg(ok ? 'check' : 'cross')}${ok ? '성공' : '초과'}</b>${meter(k.cap > 0 ? k.amount * 100 / k.cap : 100, !ok)}<small>${man(k.amount)} / ${man(k.cap)}만 원</small></div></div>`; }).join('')}</div>` : ''}
+    ${r.shops.length ? `<h2>많이 쓴 곳</h2><ol class="bars tile ranks">${r.shops.map(x => `<li><div><span>${esc(x.name)}</span><b>${won(x.amount)}</b></div>${meter(x.amount * 100 / r.shops[0].amount)}</li>`).join('')}</ol>` : ''}
+    ${r.save.length ? `<h2>${Number(addMonth(m, 1).slice(5))}월 절약 미션</h2><div class="bento missions">${r.save.map(t => `<div class="tile" style="background:${look(t.icon)[0]};--k:#fff;--c:${look(t.icon)[2]}"><span class="badge">${shape(look(t.icon)[1])}${svg(t.icon)}</span><div><span>${esc(t.title)}</span><b>${big(t.value, t.unit)}</b><small>${esc(t.note)}</small></div></div>`).join('')}</div>` : ''}
+    ${r.save.some(t => t.name) || r.kept.some(k => k.name) ? '<p class="hint">미션은 10만 원 이상 결제, 할부, 고정 지출을 빼고 계산해요.</p>' : ''}
+    ${r.unsorted > 0 ? `<p class="hint">아직 분류 안 한 지출 ${won(r.unsorted)}</p>` : ''}`;
   if (m === addMonth(thisMonth(), -1)) { localStorage.setItem('report-seen', m); renderHome(); }
 }
 

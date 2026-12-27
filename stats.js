@@ -59,14 +59,14 @@ const Stats = (() => {
     const shop = group(buys, null, x => x.shop).map(s => ({...s, count: buys.filter(x => x.shop === s.name).length})).filter(s => s.count >= 5).sort((a, b) => b.count - a.count)[0];
     if (shop) {
       const each = shop.amount / shop.count, weekly = shop.count / passed * 7;
-      tips.push({habit: true, title: `${shop.name}에서 ${shop.count}번 결제했어요`, text: `모두 ${won(shop.amount)}, 한 번에 평균 ${won(each)}이에요.${weekly >= 2 ? ` 일주일에 한 번만 줄여도 한 달에 약 ${won(Math.round(each * 4 / 1000) * 1000)}을 아껴요.` : ''}`});
+      tips.push({mission: {icon: buys.find(x => x.shop === shop.name).category, title: shop.name, value: shop.count, unit: '번', note: weekly >= 2 ? `주 1번 줄이면 −${won(Math.round(each * 4 / 1000) * 1000)}` : won(shop.amount)}, title: `${shop.name}에서 ${shop.count}번 결제했어요`, text: `모두 ${won(shop.amount)}, 한 번에 평균 ${won(each)}이에요.${weekly >= 2 ? ` 일주일에 한 번만 줄여도 한 달에 약 ${won(Math.round(each * 4 / 1000) * 1000)}을 아껴요.` : ''}`});
     }
     const timed = buys.filter(x => x.time), night = timed.filter(x => x.time >= '21:00' || x.time < '04:00');
-    if (night.length >= 5 && sum(night) >= 50000 && sum(night) >= sum(timed) * .25) tips.push({habit: true, title: `밤 9시 이후에 ${won(sum(night))}을 썼어요`, text: `${night.length}번 결제했고, 평소 소비의 ${Math.round(sum(night) * 100 / sum(timed))}%예요. 밤에는 장바구니에 담아 두고 다음 날 다시 보세요.`});
+    if (night.length >= 5 && sum(night) >= 50000 && sum(night) >= sum(timed) * .25) tips.push({mission: {icon: 'moon', title: '밤 9시 이후', value: sum(night), unit: '원', note: `${night.length}번 결제`}, title: `밤 9시 이후에 ${won(sum(night))}을 썼어요`, text: `${night.length}번 결제했고, 평소 소비의 ${Math.round(sum(night) * 100 / sum(timed))}%예요. 밤에는 장바구니에 담아 두고 다음 날 다시 보세요.`});
     if (passed >= 14) {
       const isWeekend = d => [0, 6].includes(new Date(`${month}-${String(d).padStart(2, '0')}T12:00:00Z`).getUTCDay()), dates = Array.from({length: passed}, (_, i) => i + 1), ends = dates.filter(isWeekend).length;
       const weekend = usual.filter(x => isWeekend(day(x.date))), rest = sum(weekend) / ends, work = sum(usual.filter(x => !isWeekend(day(x.date)))) / (passed - ends);
-      if (weekend.length >= 4 && work > 0 && rest >= work * 1.5 && rest - work >= 10000) tips.push({habit: true, title: '주말에 많이 써요', text: `주말은 하루 평균 ${won(rest)}, 평일은 ${won(work)}이에요. 주말에 쓸 돈을 미리 정해 두면 줄이기 쉬워요.`});
+      if (weekend.length >= 4 && work > 0 && rest >= work * 1.5 && rest - work >= 10000) tips.push({mission: {icon: 'calendar', title: '주말 하루', value: Math.round(rest), unit: '원', note: `평일은 ${won(work)}`}, title: '주말에 많이 써요', text: `주말은 하루 평균 ${won(rest)}, 평일은 ${won(work)}이에요. 주말에 쓸 돈을 미리 정해 두면 줄이기 쉬워요.`});
     }
     return {total: sum(all), months, categories: group(all, null, x => x.category), cards: group(all, null, cardOf), tips, compared: !!before,
       changes: before ? Object.fromEntries(group([...now, ...before.map(x => ({...x, amount: 0}))], before, x => x.category).map(c => [c.name, c.diff])) : {}};
@@ -77,25 +77,25 @@ const Stats = (() => {
     const r = analyze(data, month, '', today), last = addMonth(month, -1), of = m => data.items.filter(x => x.date.slice(0, 7) === m), now = of(month), before = r.compared ? of(last) : null;
     const diff = before && r.total - sum(before);
     const people = ['민석', '동주'].map(name => { const amount = sum(now.filter(x => x.who === name)); return {name, amount, diff: before && amount - sum(before.filter(x => x.who === name))}; });
-    const changed = Object.entries(r.changes).filter(([name, d]) => name !== '미분류' && Math.abs(d) >= 10000).map(([name, d]) => {
-      const mine = now.filter(x => x.category === name), amount = sum(mine), top = group(mine.filter(x => x.shop && x.amount > 0), null, x => x.shop)[0];
-      return {name, diff: d, amount, before: amount - d, top: top && {name: top.name, amount: top.amount}};
-    });
-    const up = changed.filter(c => c.diff > 0).sort((a, b) => b.diff - a.diff).slice(0, 3), down = changed.filter(c => c.diff < 0).sort((a, b) => a.diff - b.diff).slice(0, 3);
+    // 분류별 두 달 비교. 표와 '가장 늘어난 곳, 줄어든 곳'에 쓴다
+    const rows = [...new Set([...now, ...(before || [])].map(x => x.category))].map(name => { const of = list => sum(list.filter(x => x.category === name)), amount = of(now), old = before && of(before); return {name, amount, before: old, diff: before && amount - old}; })
+      .filter(c => c.amount || c.before).sort((a, b) => b.amount - a.amount || b.before - a.before);
+    const moved = rows.filter(c => c.name !== '미분류' && Math.abs(c.diff) >= 10000).sort((a, b) => b.diff - a.diff), up = moved[0]?.diff > 0 ? moved[0] : null, down = moved.at(-1)?.diff < 0 ? moved.at(-1) : null;
     const tenThousand = n => Math.round(n / 10000) * 10000, complete = !!data.first && data.first <= month + '-03', save = [];
     // 큰 결제, 할부, 고정 지출은 다음 달에 줄일 수 있는 돈이 아니라서 조언에서 뺀다
     const usual = group(now.filter(isUsual), before && before.filter(isUsual), x => x.category).filter(c => !FIXED.includes(c.name));
-    usual.filter(c => c.diff >= 10000 && c.amount - c.diff >= 10000).sort((a, b) => b.diff - a.diff).slice(0, 2).forEach(c => save.push({name: c.name, cap: c.amount - c.diff, title: `${c.name}: ${won(c.diff)} 아낄 수 있어요`, text: `그 전달만큼만 쓰면 돼요. 한 달에 ${won(c.amount - c.diff)} 안으로 써 보세요.`}));
+    // 미션 카드 하나: icon 그림, title 이름, value+unit 큰 숫자, note 짧은 설명. cap이 있으면 다음 달에 지켰는지 본다
+    usual.filter(c => c.diff >= 10000 && c.amount - c.diff >= 10000).sort((a, b) => b.diff - a.diff).slice(0, 2).forEach(c => save.push({name: c.name, cap: c.amount - c.diff, icon: c.name, title: c.name, value: -c.diff, unit: '원', note: `한 달 ${won(c.amount - c.diff)}까지`}));
     if (!save.length) {
       const c = usual.find(c => c.amount >= 50000);
       const less = c && Math.round(c.amount / 10000) * 1000, cap = complete && c ? c.amount - less : 0; // 중간부터 적은 달은 한 달 금액을 몰라서 한도를 권하지 않는다
-      if (c) save.push({name: c.name, cap, title: `평소 쓰는 돈은 ${c.name}에 가장 많이 나갔어요`, text: `${won(c.amount)}이에요. 10%만 줄여도 ${won(less)}을 아껴요.${cap ? ` 한 달에 ${won(cap)} 안으로 써 보세요.` : ''}`});
+      if (c) save.push({name: c.name, cap, icon: c.name, title: c.name, value: -less, unit: '원', note: cap ? `한 달 ${won(cap)}까지` : '10% 줄이기'});
     }
-    save.push(...r.tips.filter(t => t.habit));
-    if (complete && r.total >= 200000) save.push({name: '', cap: tenThousand(r.total * .95), title: `한 달 목표는 ${won(tenThousand(r.total * .95))} 어때요?`, text: '이 달보다 5% 적은 금액이에요. 홈에서 목표를 누르면 정할 수 있어요.'});
+    save.push(...r.tips.filter(t => t.mission).map(t => t.mission));
+    if (complete && r.total >= 200000) save.push({name: '', cap: tenThousand(r.total * .95), icon: 'target', title: '한 달 목표', value: tenThousand(r.total * .95), unit: '원', note: '5% 줄이기'});
     // 그 전달 보고서가 권한 한도를 다시 계산해서 견준다. 목표를 직접 정한 달은 목표 결과가 따로 나온다
     const kept = !check ? [] : report(data, last, today, false).save.filter(s => s.cap && (s.name || !data.goal)).map(({name, cap}) => ({name, cap, amount: name ? sum(now.filter(x => x.category === name && isUsual(x))) : r.total}));
-    return {kept, total: r.total, before: before && sum(before), diff, people, up, down, save, shops: group(now.filter(x => x.shop), null, x => x.shop).filter(s => s.amount > 0).slice(0, 3).map(({name, amount}) => ({name, amount})), goal: data.goal, since: complete ? '' : data.first, unsorted: (r.categories.find(c => c.name === '미분류') || {amount: 0}).amount};
+    return {kept, total: r.total, before: before && sum(before), diff, people, rows, up, down, save, shops: group(now.filter(x => x.shop), null, x => x.shop).filter(s => s.amount > 0).slice(0, 3).map(({name, amount}) => ({name, amount})), goal: data.goal, since: complete ? '' : data.first, unsorted: (r.categories.find(c => c.name === '미분류') || {amount: 0}).amount};
   }
   return {analyze, report, forecast, trend, lastDay};
 })();

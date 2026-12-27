@@ -1,6 +1,6 @@
 /* 앱 화면을 폰에 저장해 두고 바로 연다. 가계부 내역(POST)은 건드리지 않는다.
    VERSION은 화면 파일의 지문이다. 파일을 고치고 테스트를 돌리면 바꿀 값을 알려 준다 (tests/sw.test.js) */
-const VERSION = '3811b95d0c';
+const VERSION = '513bdcb08e';
 const FILES = ['./', 'app.js', 'stats.js', 'style.css', 'manifest.json', 'icon-192.png'];
 const FONT = 'font', CDN = 'https://cdn.jsdelivr.net';
 
