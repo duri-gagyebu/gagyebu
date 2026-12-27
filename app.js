@@ -44,6 +44,7 @@ const ICONS = {
   search: '<circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500L21 21"/>',
   calendar: '<rect x="4" y="5" width="16" height="16" rx="4"/><path d="M4 10.500h16M8.500 3v4M15.500 3v4"/>',
   notes: '<path class="f" d="M4.500 9H8l8.300-4.600A1.100 1.100 0 0 1 18 5.400v13.200a1.100 1.100 0 0 1-1.700 1L8 15H4.500A1.500 1.500 0 0 1 3 13.500v-3A1.500 1.500 0 0 1 4.500 9z"/><path d="M21 10v4"/>',
+  card: '<rect class="f" x="2.500" y="5" width="19" height="14" rx="3"/><path class="c" d="M3 10h18M6.500 15h3.500"/>',
   moon: '<path class="f" d="M20 14.500A8.500 8.500 0 1 1 9.500 4a7 7 0 0 0 10.500 10.500z"/>',
   target: '<circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="4.500"/><circle class="f" cx="12" cy="12" r="1.200"/>',
   check: '<path d="M5 12.500l4.500 4.500L19 7.500" stroke-width="3.200"/>', cross: '<path d="M12 5v8.500M12 19h.01" stroke-width="3.600"/>',
@@ -52,7 +53,7 @@ const ICONS = {
 const svg = name => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] || ICONS.tag}</svg>`;
 
 /* 분류마다 정해 둔 바탕색, 도형(꽃잎 수), 그림 색 */
-const LOOK = {moon: ['#dfdefa', 8, '#4b47a8'], calendar: ['#fcecc8', 6, '#8f6400'], target: ['#dce8ff', 12, '#1b64da'], '식비': ['#ffe4d0', 8, '#c2500f'], '카페·간식': ['#f3e6da', 12, '#8a5a36'], '생활용품': ['#d8f0f3', 5, '#14727f'], '교통': ['#dce7ff', 4, '#2a5fd0'], '주거·관리비': ['#e0f0d8', 6, '#3f7a2c'], '통신': ['#d5f2e8', 5, '#0f7a66'], '의료': ['#ffe0e0', 4, '#c23b3b'], '경조사': ['#fbe0ef', 8, '#b03a7c'], '쇼핑': ['#e9e1ff', 6, '#6a43c9'], '여가': ['#fcecc8', 12, '#8f6400'], '장보기': ['#e6f2cf', 6, '#557316'], '미용': ['#ffe0ea', 12, '#b8336a'], '여행': ['#d3eefa', 5, '#15698f'], '주유·차량': ['#e0e4f5', 4, '#47558f'], '공과금': ['#fdf0b8', 8, '#7d6300'], '구독료': ['#f1dffb', 5, '#8436ad'], '보험': ['#d3efe0', 6, '#1f7350'], '수입': ['#dce7ff', 12, '#1b64da']};
+const LOOK = {card: ['#dce8ff', 8, '#1b64da'], moon: ['#dfdefa', 8, '#4b47a8'], calendar: ['#fcecc8', 6, '#8f6400'], target: ['#dce8ff', 12, '#1b64da'], '식비': ['#ffe4d0', 8, '#c2500f'], '카페·간식': ['#f3e6da', 12, '#8a5a36'], '생활용품': ['#d8f0f3', 5, '#14727f'], '교통': ['#dce7ff', 4, '#2a5fd0'], '주거·관리비': ['#e0f0d8', 6, '#3f7a2c'], '통신': ['#d5f2e8', 5, '#0f7a66'], '의료': ['#ffe0e0', 4, '#c23b3b'], '경조사': ['#fbe0ef', 8, '#b03a7c'], '쇼핑': ['#e9e1ff', 6, '#6a43c9'], '여가': ['#fcecc8', 12, '#8f6400'], '장보기': ['#e6f2cf', 6, '#557316'], '미용': ['#ffe0ea', 12, '#b8336a'], '여행': ['#d3eefa', 5, '#15698f'], '주유·차량': ['#e0e4f5', 4, '#47558f'], '공과금': ['#fdf0b8', 8, '#7d6300'], '구독료': ['#f1dffb', 5, '#8436ad'], '보험': ['#d3efe0', 6, '#1f7350'], '수입': ['#dce7ff', 12, '#1b64da']};
 const look = name => LOOK[name] || ['#e8ecf3', 8, '#566074'];
 const petals = {4: .09, 5: .08, 6: .07, 8: .07, 12: .045};
 const flower = n => 'M' + Array.from({length: n * 14}, (_, i) => { const t = i * 2 * Math.PI / (n * 14), r = 48 * (1 - petals[n] + petals[n] * Math.cos(n * t)); return (50 + r * Math.cos(t)).toFixed(1) + ' ' + (50 + r * Math.sin(t)).toFixed(1); }).join('L') + 'z';
@@ -363,10 +364,10 @@ async function loadStats() {
 /* 앞의 n개만 보여 주고 나머지는 눌러서 펼친다 */
 const fold = (rows, n, box) => box(rows.slice(0, n)) + (rows.length > n ? `<details><summary>${rows.length - n}개 더 보기</summary>${box(rows.slice(n))}</details>` : '');
 const change = diff => Math.abs(diff || 0) >= 1000 ? `<span class="diff">${diff > 0 ? '▲' : '▼'}${man(diff)}만<span class="sr-only"> 원 ${diff > 0 ? '더' : '덜'} 씀</span></span>` : '';
-/* 막대는 전체 지출에서 차지하는 비중만큼 찬다 */
-const meterOf = rate => `<span class="bar" aria-hidden="true"><i style="width:${Math.min(Math.max(rate, 0), 100)}%"></i></span>`;
-const categoryRows = (list, changes) => fold(list.map(x => `<button type="button" class="share" data-category="${esc(x.name)}" style="--k:${look(x.name)[0]};--c:${look(x.name)[2]}"><span class="mark">${svg(x.name)}</span><span><span class="line"><b>${esc(x.name)}</b><b>${x.rate}%</b>${change(changes[x.name])}<b>${number(x.amount)}</b></span>${meterOf(x.rate)}</span></button>`), 5, rows => rows.join(''));
-const bars = list => fold(list.map(x => `<li><div><span>${esc(x.name)}</span><b>${won(x.amount)}</b></div>${meterOf(x.rate)}<small>${x.rate}%</small></li>`), 4, rows => `<ul class="bars tile">${rows.join('')}</ul>`);
+/* 분류별, 카드별 줄. 막대는 전체 지출에서 차지하는 비중만큼 차고, 누르면 그 내역이 나온다 */
+const shareRows = (key, list, changes = {}) => fold(list.map(x => { const icon = key === 'card' ? 'card' : x.name; return `<button type="button" class="share" data-key="${key}" data-name="${esc(x.name)}" style="--k:${look(icon)[0]};--c:${look(icon)[2]}"><span class="mark">${svg(icon)}</span><span><span class="line"><b>${esc(x.name)}</b><b>${x.rate}%</b>${change(changes[x.name])}<b>${number(x.amount)}</b></span><span class="bar" aria-hidden="true"><i style="width:${Math.min(Math.max(x.rate, 0), 100)}%"></i></span></span></button>`; }), 5, rows => rows.join(''));
+/* 찾기의 달별 금액. 가장 많이 쓴 달을 꽉 찬 막대로 견준다 */
+const bars = list => fold(list.map(x => `<li><div><span>${esc(x.name)}</span><b>${won(x.amount)}</b></div><div class="bar" aria-hidden="true"><i style="width:${Math.max(x.amount, 0) * 100 / Math.max(...list.map(o => o.amount), 1)}%"></i></div></li>`), 4, rows => `<ul class="bars tile">${rows.join('')}</ul>`);
 function renderStats() {
   $('statsWho').innerHTML = segment(['함께', ...PEOPLE], statsWho || '함께');
   if (!stats) { $('statsBody').innerHTML = '<div class="skeleton"></div>'.repeat(5); return; }
@@ -377,14 +378,14 @@ function renderStats() {
       <ol class="months" aria-label="최근 6개월">${r.months.map(x => `<li${x.month === month ? ' class="on"' : ''}><b>${short(x.amount)}</b><i style="height:${Math.max(x.amount, 0) * 64 / top}px" aria-hidden="true"></i><span>${Number(x.month.slice(5))}월</span></li>`).join('')}</ol></div>
     ${has ? `<button type="button" class="tile open" data-report="${done}"><span class="tile-top">${monthName(done)} 소비 보고서${svg('right')}</span></button>` : ''}
     <div class="panel"><h2>살펴볼 점</h2>${fold(r.tips.map(t => `<div class="tip${t.good ? ' good' : ''}"><b>${esc(t.title)}</b><p>${esc(t.text)}</p></div>`), 2, rows => rows.join('')) || `<p class="hint">${r.compared ? '눈에 띄게 늘어난 지출이 없어요.' : '아직 비교할 내역이 부족해요. 한 달쯤 쌓이면 평소와 비교해서 알려 드려요.'}</p>`}</div>
-    ${r.total > 0 ? `<div class="panel"><h2>분류별</h2><p class="hint">${r.compared ? `${month === thisMonth() ? '지난달 이맘때' : '그 전달'}와 비교했어요. ` : ''}누르면 내역이 보여요.</p>${categoryRows(r.categories, r.changes)}</div><div class="panel"><h2>카드별</h2>${bars(r.cards)}</div>` : ''}`;
+    ${r.total > 0 ? `<div class="panel"><h2>분류별</h2><p class="hint">${r.compared ? `${month === thisMonth() ? '지난달 이맘때' : '그 전달'}와 비교했어요. ` : ''}누르면 내역이 보여요.</p>${shareRows('category', r.categories, r.changes)}</div><div class="panel"><h2>카드별</h2><p class="hint">누르면 내역이 보여요.</p>${shareRows('card', r.cards)}</div>` : ''}`;
 }
 
-/* 분석에서 고른 분류의 그달 지출 */
-let picked = '';
+/* 분석에서 고른 분류나 카드의 그달 지출 */
+let picked = {key: 'category', name: ''};
 function renderSpent() {
-  const list = items.filter(x => x.type === '지출' && x.category === picked && (!statsWho || x.who === statsWho));
-  $('spentTitle').textContent = picked;
+  const list = items.filter(x => x.type === '지출' && (picked.key === 'card' ? Stats.cardOf(x) : x.category) === picked.name && (!statsWho || x.who === statsWho));
+  $('spentTitle').textContent = picked.name;
   $('spentBody').innerHTML = !shown ? '<div class="skeleton"></div>'.repeat(4) : `<div class="tile hero"><p class="caption">${monthName(month)} · ${statsWho || '함께'} · ${list.length}건</p><p class="total">${big(sum(list))}</p></div>${list.length ? `<div class="panel">${byDay(list)}</div>` : ''}`;
 }
 
@@ -532,7 +533,7 @@ $('plot').oninput = e => pickDay(Number(e.target.value));
 on('people', 'button', b => { who = who === b.dataset.who ? '' : b.dataset.who; renderHome(); });
 const openItem = b => { const id = b.dataset.id, x = {...[...items, ...found].find(i => i.id === id), ...(info.asks || []).find(i => i.id === id)}; draft = {...x, amount: Math.abs(x.amount), cancelled: x.amount < 0, remember: x.canRemember && x.category === NONE}; open('detail'); };
 on('items', 'button.item, button.more', b => { if (b.matches('.more')) { more = true; renderHome(); } else openItem(b); }); on('searchBody', 'button.item', openItem); on('spentBody', 'button.item', openItem);
-on('statsBody', 'button', b => { if (b.dataset.report) return openReport(b.dataset.report); picked = b.dataset.category; open('spent'); });
+on('statsBody', 'button', b => { if (b.dataset.report) return openReport(b.dataset.report); picked = {key: b.dataset.key, name: b.dataset.name}; open('spent'); });
 $('add').onclick = () => { draft = {type: '지출', amount: 0, category: NONE, card: '', memo: '', date: today(), who: me()}; open('amount'); };
 
 const setAmount = n => { if (n <= MAX) { draft.amount = n; renderAmount(); } };

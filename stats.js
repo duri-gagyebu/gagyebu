@@ -98,6 +98,6 @@ const Stats = (() => {
     const kept = !check ? [] : report(data, last, today, false).save.filter(s => s.cap && (s.name || !data.goal)).map(({name, cap}) => ({name, cap, amount: name ? sum(now.filter(x => x.category === name && isUsual(x))) : r.total}));
     return {kept, total: r.total, before: before && sum(before), diff, people, rows, up, down, save, shops: group(now.filter(x => x.shop), null, x => x.shop).filter(s => s.amount > 0).slice(0, 3).map(({name, amount}) => ({name, amount})), goal: data.goal, since: complete ? '' : data.first, unsorted: (r.categories.find(c => c.name === '미분류') || {amount: 0}).amount};
   }
-  return {analyze, report, forecast, trend, lastDay};
+  return {cardOf, analyze, report, forecast, trend, lastDay};
 })();
 if (typeof module !== 'undefined') module.exports = Stats;

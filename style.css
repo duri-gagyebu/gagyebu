@@ -310,7 +310,6 @@ details[open]>summary{display:none}
 .tip.good::before{background:#0b8a6f}
 .tip b{display:block;font-size:16px;line-height:1.4;font-weight:700}
 .tip p{margin-top:2px;font-size:14px;color:var(--sub)}
-.panel .bars{padding:8px 20px 10px}
 .panel .bar{height:8px}
 .panel .bar i{min-width:3px}
 .bars li+li{margin-top:16px}
