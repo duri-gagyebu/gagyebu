@@ -1,6 +1,6 @@
 (() => {
 const $ = id => document.getElementById(id);
-const PAGES = ['home', 'amount', 'detail', 'search', 'stats', 'spent', 'notes', 'settings'];
+const PAGES = ['home', 'amount', 'detail', 'search', 'stats', 'spent', 'report', 'notes', 'settings'];
 const TYPES = ['지출', '수입', '이체'];
 const PEOPLE = ['민석', '동주'];
 const NOTE_TO = ['공통', ...PEOPLE];
@@ -81,6 +81,7 @@ function show(page) {
   if (page === 'amount') renderAmount();
   if (page === 'detail') renderDetail();
   if (page === 'stats') loadStats();
+  if (page === 'report') loadReport();
   if (page === 'spent') { renderSpent(); if (!shown && !loading) load(); }
   if (page === 'notes') { seenAt = localStorage.getItem('notes-seen') || ''; renderNotes(); load(); }
   if (page === 'settings') renderSettings();
@@ -166,6 +167,7 @@ function renderHome() {
   renderDock();
   const n = unclassified().length;
   $('todo').innerHTML = [
+    now && info.last > 0 && localStorage.getItem('report-seen') !== addMonth(month, -1) && todo('report', `${monthName(addMonth(month, -1))} 소비 보고서`, won(info.last)),
     ...(now ? PEOPLE.map(p => [silentDays(p), p]).filter(([d]) => d >= 3).map(([d, p]) => todo('settings', `${p} 폰 자동 기록이 ${d}일째 없어요`)) : []),
     unseen().length && todo('notes', '새 공지', unseen().length + '건'),
     toAnswer().length && todo('answer', `${subject(other())} 물어봤어요`, toAnswer().length + '건'),
@@ -349,7 +351,8 @@ function renderStats() {
   if (!stats) { $('statsBody').innerHTML = '<div class="skeleton"></div>'.repeat(5); return; }
   const r = Stats.analyze(stats, month, statsWho, today()), top = Math.max(...r.months.map(x => x.amount), 1);
   const short = n => n >= 10000 ? Math.round(n / 10000).toLocaleString('ko-KR') + '만' : n > 0 ? '1만↓' : '0';
-  $('statsBody').innerHTML = `<div class="tile main"><p class="caption">${statsWho ? subject(statsWho) : '둘이'} 쓴 돈</p><p class="total">${big(r.total)}</p></div>
+  const done = month < thisMonth() ? month : addMonth(month, -1), has = r.months.find(x => x.month === done)?.amount > 0; // 끝난 달만 보고서가 있다
+  $('statsBody').innerHTML = `<div class="tile main"><p class="caption">${statsWho ? subject(statsWho) : '둘이'} 쓴 돈</p><p class="total">${big(r.total)}</p></div>${has ? `<button type="button" class="tile open" data-report="${done}"><span class="tile-top">${monthName(done)} 소비 보고서${svg('right')}</span></button>` : ''}
     <h2>이런 점을 살펴보세요</h2>${fold(r.tips.map(t => `<div class="tile tip${t.good ? ' good' : ''}"><b>${esc(t.title)}</b><p>${esc(t.text)}</p></div>`), 2, rows => rows.join('')) || `<p class="hint">${r.compared ? '눈에 띄게 늘어난 지출이 없어요.' : '아직 비교할 내역이 부족해요. 한 달쯤 쌓이면 평소와 비교해서 알려 드려요.'}</p>`}
     ${r.total > 0 ? `<h2>분류별</h2><p class="hint">누르면 어디에 썼는지 보여요.</p>${tiles(r.categories, r.changes)}<h2>카드별</h2>${bars(r.cards)}` : ''}
     <h2>최근 6개월</h2><ol class="months tile">${r.months.map(x => `<li${x.month === month ? ' class="on"' : ''}><b>${short(x.amount)}</b><i style="height:${Math.max(x.amount, 0) * 96 / top}px" aria-hidden="true"></i><span>${Number(x.month.slice(5))}월</span></li>`).join('')}</ol>`;
@@ -361,6 +364,28 @@ function renderSpent() {
   const list = items.filter(x => x.type === '지출' && x.category === picked && (!statsWho || x.who === statsWho));
   $('spentTitle').textContent = picked;
   $('spentBody').innerHTML = !shown ? '<div class="skeleton"></div>'.repeat(4) : `<div class="tile main"><p class="caption">${monthName(month)} · ${statsWho || '함께'} · ${list.length}건</p><p class="total">${big(sum(list))}</p></div>${byDay(list)}`;
+}
+
+/* 월간 보고서: 매월 1일부터 지난달 것이 홈에 뜨고, 한 번 보면 분석 화면에서 다시 볼 수 있다 */
+let reportMonth = '';
+function openReport(m) { reportMonth = m; open('report'); }
+const versus = (diff, before) => Math.abs(diff) < 1000 ? '그 전달과 비슷해요' : `그 전달보다 ${won(Math.abs(diff))}${before > 0 ? `(${Math.round(Math.abs(diff) * 100 / before)}%)` : ''} ${diff > 0 ? '더' : '덜'} 썼어요`;
+async function loadReport() {
+  const m = reportMonth, body = $('reportBody');
+  $('reportTitle').textContent = `${monthName(m)} 소비 보고서`; body.innerHTML = '<div class="skeleton"></div>'.repeat(5);
+  let r;
+  try { r = Stats.report(await api('stats', {month: m}), m, today()); } catch (e) { if (m === reportMonth) { body.innerHTML = ''; fail(e.message); } return; }
+  if (m !== reportMonth) return;
+  const rows = list => `<ul class="bars tile">${list.map(c => `<li><div><span>${esc(c.name)}</span><b>${c.diff > 0 ? '+' : '−'}${won(Math.abs(c.diff))}</b></div><small>${won(c.before)} → ${won(c.amount)}${c.diff > 0 && c.top ? ` · ${esc(c.top.name)}에서 ${won(c.top.amount)}` : ''}</small></li>`).join('')}</ul>`;
+  const left = r.goal - r.total;
+  body.innerHTML = `<div class="tile main"><p class="caption">둘이 쓴 돈</p><p class="total">${big(r.total)}</p><p class="caption">${r.before === null ? '' : versus(r.diff, r.before)}</p></div>
+    ${r.goal ? `<div class="tile tip${left >= 0 ? ' good' : ''}"><b>${left >= 0 ? '목표를 지켰어요' : `목표를 ${won(-left)} 넘었어요`}</b><p>목표 ${won(r.goal)}${left > 0 ? `에서 ${won(left)} 남겼어요.` : left ? '보다 많이 썼어요.' : '을 딱 맞게 썼어요.'}</p></div>` : ''}
+    <div class="bento">${r.people.map((p, i) => `<div class="tile p${i}"><span class="tile-top">${p.name}${face(p.name)}</span><div><b>${big(p.amount, '')}</b>${p.diff === null ? '' : `<small>${Math.abs(p.diff) < 1000 ? '그 전달과 비슷' : `${won(Math.abs(p.diff))} ${p.diff > 0 ? '더' : '덜'} 씀`}</small>`}</div></div>`).join('')}</div>
+    <h2>그 전달과 달라진 점</h2>${r.before === null ? `<p class="hint">${r.since ? `${dayName(r.since)}부터 적기 시작해서` : '그 전달 내역이 부족해서'} 아직 비교할 수 없어요. 두 달을 꽉 채워 적으면 비교해 드려요.</p>` : (r.up.length ? `<h3>늘었어요</h3>${rows(r.up)}` : '') + (r.down.length ? `<h3>줄었어요</h3>${rows(r.down)}` : '') || '<p class="hint">크게 달라진 분류가 없어요.</p>'}
+    ${r.shops.length ? `<h2>가장 많이 쓴 곳</h2>${bars(r.shops)}` : ''}
+    <h2>${monthName(addMonth(m, 1))}에는 이렇게 아껴 보세요</h2>${r.save.map(t => `<div class="tile tip"><b>${esc(t.title)}</b><p>${esc(t.text)}</p></div>`).join('') || '<p class="hint">따로 줄일 만한 지출이 보이지 않아요. 지금처럼 쓰면 돼요.</p>'}
+    ${r.unsorted > 0 ? `<p class="hint">분류하지 않은 지출이 ${won(r.unsorted)} 있어요. 분류하면 보고서가 더 정확해져요.</p>` : ''}`;
+  if (m === addMonth(thisMonth(), -1)) { localStorage.setItem('report-seen', m); renderHome(); }
 }
 
 /* 설정 */
@@ -432,6 +457,7 @@ $('statsPrev').onclick = () => { moveMonth(-1); loadStats(); };
 $('statsNext').onclick = () => { moveMonth(1); loadStats(); };
 on('nav', 'button', b => goTab(b.dataset.page));
 on('todo', 'button', b => ({
+  report: () => openReport(addMonth(thisMonth(), -1)),
   settings: () => goTab('settings'),
   notes: () => goTab('notes'),
   answer: () => openAsks(toAnswer()),
@@ -461,7 +487,7 @@ $('plot').oninput = e => pickDay(Number(e.target.value));
 on('people', 'button', b => { who = who === b.dataset.who ? '' : b.dataset.who; renderHome(); });
 const openItem = b => { const id = b.dataset.id, x = {...[...items, ...found].find(i => i.id === id), ...(info.asks || []).find(i => i.id === id)}; draft = {...x, amount: Math.abs(x.amount), cancelled: x.amount < 0, remember: x.canRemember && x.category === NONE}; open('detail'); };
 on('items', 'button.item', openItem); on('searchBody', 'button.item', openItem); on('spentBody', 'button.item', openItem);
-on('statsBody', 'button.tile', b => { picked = b.dataset.category; open('spent'); });
+on('statsBody', 'button.tile', b => { if (b.dataset.report) return openReport(b.dataset.report); picked = b.dataset.category; open('spent'); });
 $('add').onclick = () => { draft = {type: '지출', amount: 0, category: NONE, card: '', memo: '', date: today(), who: me()}; open('amount'); };
 
 const setAmount = n => { if (n <= MAX) { draft.amount = n; renderAmount(); } };
