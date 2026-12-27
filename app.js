@@ -364,8 +364,15 @@ async function loadStats() {
 /* 앞의 n개만 보여 주고 나머지는 눌러서 펼친다 */
 const fold = (rows, n, box) => box(rows.slice(0, n)) + (rows.length > n ? `<details><summary>${rows.length - n}개 더 보기</summary>${box(rows.slice(n))}</details>` : '');
 const change = diff => Math.abs(diff || 0) >= 1000 ? `<span class="diff">${diff > 0 ? '▲' : '▼'}${man(diff)}만<span class="sr-only"> 원 ${diff > 0 ? '더' : '덜'} 씀</span></span>` : '';
+/* 카드사 로고. cards.png에 이 순서로 들어 있다. 로고가 없는 카드는 이름 앞 두 글자로 보여 준다 */
+const LOGOS = [[/^신한/, '#0046ff'], [/^(국민|KB)/, '#e8a200'], [/^카카오페이/, '#cdb600'], [/^우리/, '#0083cb']];
+const cardMark = name => {
+  const icon = {'직접 적은 돈': 'edit', '통장 자동이체': 'card', '카드 확인 안 됨': 'card'}[name], n = LOGOS.findIndex(x => x[0].test(name));
+  if (icon || n < 0) return ['#e8ecf3', '#566074', icon ? svg(icon) : `<span class="short">${esc(name.slice(0, 2))}</span>`];
+  return ['none', LOGOS[n][1], `<span class="logo" style="--n:${n}">${name.includes('체크') ? '<small>체크</small>' : ''}</span>`];
+};
 /* 분류별, 카드별 줄. 막대는 전체 지출에서 차지하는 비중만큼 차고, 누르면 그 내역이 나온다 */
-const shareRows = (key, list, changes = {}) => fold(list.map(x => { const icon = key === 'card' ? 'card' : x.name; return `<button type="button" class="share" data-key="${key}" data-name="${esc(x.name)}" style="--k:${look(icon)[0]};--c:${look(icon)[2]}"><span class="mark">${svg(icon)}</span><span><span class="line"><b>${esc(x.name)}</b><b>${x.rate}%</b>${change(changes[x.name])}<b>${number(x.amount)}</b></span><span class="bar" aria-hidden="true"><i style="width:${Math.min(Math.max(x.rate, 0), 100)}%"></i></span></span></button>`; }), 5, rows => rows.join(''));
+const shareRows = (key, list, changes = {}) => fold(list.map(x => { const [back, ink, mark] = key === 'card' ? cardMark(x.name) : [look(x.name)[0], look(x.name)[2], svg(x.name)]; return `<button type="button" class="share" data-key="${key}" data-name="${esc(x.name)}" style="--k:${back};--c:${ink}"><span class="mark">${mark}</span><span><span class="line"><b>${esc(x.name)}</b><b>${x.rate}%</b>${change(changes[x.name])}<b>${number(x.amount)}</b></span><span class="bar" aria-hidden="true"><i style="width:${Math.min(Math.max(x.rate, 0), 100)}%"></i></span></span></button>`; }), 5, rows => rows.join(''));
 /* 찾기의 달별 금액. 가장 많이 쓴 달을 꽉 찬 막대로 견준다 */
 const bars = list => fold(list.map(x => `<li><div><span>${esc(x.name)}</span><b>${won(x.amount)}</b></div><div class="bar" aria-hidden="true"><i style="width:${Math.max(x.amount, 0) * 100 / Math.max(...list.map(o => o.amount), 1)}%"></i></div></li>`), 4, rows => `<ul class="bars tile">${rows.join('')}</ul>`);
 function renderStats() {

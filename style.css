@@ -293,6 +293,9 @@ input:not([type=checkbox],[type=range]):focus,textarea:focus{outline:0;border-co
 .share:active{background:var(--sand)}
 .share .mark{display:grid;place-items:center;width:36px;height:36px;border-radius:12px;background:var(--k);color:var(--c)}
 .share .mark svg{width:21px;height:21px}
+.logo{position:relative;width:36px;height:36px;border-radius:12px;overflow:hidden;background:url(cards.png) calc(var(--n)*-36px) 0/144px 36px}
+.logo small{position:absolute;inset:auto 0 0;background:#005a94;color:#fff;font-size:10px;font-weight:700;line-height:13px;text-align:center}
+.short{font-size:14px;font-weight:800;letter-spacing:-.05em}
 .share .line{position:relative;display:flex;align-items:baseline;gap:7px;line-height:1.35;white-space:nowrap}
 .share .line>*{flex:none}
 .share b{font-weight:700}
