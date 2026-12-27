@@ -158,15 +158,20 @@ function renderHome() {
   $('month').textContent = monthName(month);
   const now = month === thisMonth(), future = month > thisMonth();
   $('next').disabled = month >= addMonth(thisMonth(), 12);
-  $('caption').textContent = future ? '나갈 예정인 돈' : '둘이 쓴 돈';
   const planned = info.planned.map(x => ({...x, planned: true})), spent = [...items.filter(x => x.type === '지출'), ...(future ? planned : [])], out = sum(spent), income = sum(items.filter(x => x.type === '수입'));
   const by = PEOPLE.map(p => sum(spent.filter(x => x.who === p)));
-  $('total').innerHTML = big(out);
-  const goal = info.goal, rate = goal ? Math.floor(out * 100 / goal) : 0;
-  $('goal').classList.toggle('warn', !!goal && rate >= 90);
+  const goal = info.goal, rate = goal ? Math.floor(out * 100 / goal) : 0, aim = goal && !future;
+  // 목표가 있으면 남은 돈을, 없으면 쓴 돈을 가장 크게 보여 준다
+  $('caption').textContent = future ? '나갈 예정인 돈' : !goal ? '둘이 쓴 돈' : out > goal ? '목표를 넘은 돈' : now ? '목표까지 남은 돈' : '목표에서 남긴 돈';
+  $('total').innerHTML = big(aim ? Math.abs(goal - out) : out);
+  // 계획은 목표를 그달 날수로 똑같이 나눠 쓰는 속도
+  const gap = Math.round((goal * Number(today().slice(8)) / Stats.lastDay(month) - out) / 10000) * 10000;
+  $('pill').hidden = !aim;
+  $('pill').textContent = !now || rate >= 90 ? `목표의 ${rate}%` : gap ? `계획보다 ${man(gap)}만 원 ${gap > 0 ? '덜' : '더'} 썼어요` : '계획만큼 썼어요';
+  $('pill').classList.toggle('warn', now ? rate >= 90 || gap < 0 : out > goal);
   $('trend').hidden = future; if (!future) renderTrend(spent);
   $('goal').hidden = !goal && month < thisMonth();
-  $('goal').innerHTML = goal ? `<span>목표 ${won(goal)}의 ${rate}%</span><span>${won(Math.abs(goal - out))} ${out > goal ? '넘음' : '남음'}${svg('edit')}</span>` : `<span>${m}월 목표 정하기</span>${svg('right')}`;
+  $('goal').innerHTML = goal ? `<span>목표 ${won(goal)}${future ? `의 ${rate}%` : ` 중 ${won(out)} 썼어요`}</span>${svg('edit')}` : `<span>${m}월 목표 정하기</span>${svg('right')}`;
   $('people').innerHTML = PEOPLE.map((p, i) => `<button type="button" class="tile p${i}" data-who="${p}" aria-pressed="${who === p}" aria-label="${p} ${won(by[i])}, ${p} 내역만 보기"><span class="tile-top">${p}${face(p)}</span><b>${big(by[i], '')}</b></button>`).join('');
   $('flow').hidden = future || !income;
   $('flow').innerHTML = `<span>들어온 돈 <b>${won(income)}</b></span><span>남은 돈 <b>${won(income - out)}</b></span>`;
@@ -189,29 +194,29 @@ function renderHome() {
   if (calendar) renderCalendar(list);
   // 처음에는 내역이 있는 최근 3일만 보여 준다. 합계와 그래프는 한 달 전체로 계산한다
   const rows = calendar && day ? list.filter(x => x.date === day) : list, third = !more && [...new Set(rows.map(x => x.date))].filter(d => d <= today()).sort().reverse()[2], near = third ? rows.filter(x => x.date >= third) : rows;
-  $('items').innerHTML = byDay(near) + (near.length < rows.length ? `<button type="button" class="more">이전 내역 ${rows.length - near.length}건 더 보기</button>` : '') || `<p class="empty"><b>${future ? '나갈 예정인 돈이 없어요' : who ? who + ' 내역이 없어요' : '아직 내역이 없어요'}</b>${future ? '할부와 고정 지출이 있으면 여기에 보여요' : '현금으로 쓴 돈부터 적어 보세요'}</p>`;
+  $('items').innerHTML = (near.length ? '<h2>결제 내역</h2>' : '') + byDay(near) + (near.length < rows.length ? `<button type="button" class="more">이전 내역 ${rows.length - near.length}건 더 보기</button>` : '') || `<p class="empty"><b>${future ? '나갈 예정인 돈이 없어요' : who ? who + ' 내역이 없어요' : '아직 내역이 없어요'}</b>${future ? '할부와 고정 지출이 있으면 여기에 보여요' : '현금으로 쓴 돈부터 적어 보세요'}</p>`;
 }
-/* 날짜별 추이: 실선은 쌓인 금액, 점선은 이대로 쓸 때의 월말 예상, 가로 점선은 목표 */
-let trend = [], trendY = 0;
+/* 날짜별 추이: 실선은 쌓인 금액, 점선은 목표를 날마다 똑같이 나눠 쓰는 계획. 월말 예상은 글로 보여 준다 */
+let trend = [], trendY = 0, trendEnd = 0;
 function renderTrend(spent) {
   const now = month === thisMonth(), days = Stats.lastDay(month), goal = info.goal;
   trend = Stats.trend(spent, month, today());
-  const last = trend[trend.length - 1], end = now && last.day < days ? Stats.forecast(spent.map(x => ({...x, split: / \(할부 \d+\/\d+\)$/.test(x.memo)})), info.planned, today()) : 0;
-  trendY = Math.max(goal, end, ...trend.map(t => t.total), 1) * 1.06;
+  const last = trend[trend.length - 1];
+  trendEnd = now && last.day < days ? Stats.forecast(spent.map(x => ({...x, split: / \(할부 \d+\/\d+\)$/.test(x.memo)})), info.planned, today()) : 0;
+  trendY = Math.max(goal, ...trend.map(t => t.total), 1) * 1.2;
   const x = d => (d * 100 / days).toFixed(2), y = n => (100 - Math.max(n, 0) * 100 / trendY).toFixed(2);
   const line = 'M0 100L' + trend.map(t => x(t.day) + ' ' + y(t.total)).join('L');
-  $('plot').innerHTML = `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop stop-color="currentColor" stop-opacity=".26"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>
-    <path class="area" d="${line}V100H0z"/>${goal ? `<path class="limit" d="M0 ${y(goal)}H100"/>` : ''}${end ? `<path class="guess" d="M${x(last.day)} ${y(last.total)}L100 ${y(end)}"/>` : ''}<path d="${line}"/></svg>
-    ${goal ? `<span class="limit-name" style="top:${y(goal)}%">목표</span>` : ''}<i id="dot"></i><input id="trendDay" type="range" min="1" max="${last.day}" value="${last.day}" aria-label="날짜별로 쌓인 지출">`;
-  $('axis').innerHTML = '<span>1일</span>' + (now && last.day > 4 && last.day < days - 4 ? `<span style="position:absolute;left:${x(last.day)}%;transform:translateX(-50%)">오늘</span>` : '') + `<span>${days}일</span>`;
+  $('plot').innerHTML = `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="area" d="${line}V100H0z"/>${goal ? `<path class="plan" d="M0 100L100 ${y(goal)}"/>` : ''}<path d="${line}"/></svg>
+    <i id="dot"></i><input id="trendDay" type="range" min="1" max="${last.day}" value="${last.day}" aria-label="날짜별로 쌓인 지출">`;
   pickDay(last.day);
 }
 function pickDay(d) {
-  const t = trend[d - 1], isToday = month === thisMonth() && d === Number(today().slice(8));
+  const t = trend[d - 1];
   $('dot').style.left = d * 100 / Stats.lastDay(month) + '%'; $('dot').style.top = 100 - Math.max(t.total, 0) * 100 / trendY + '%';
   $('trendDay').value = d;
-  $('trendText').innerHTML = `<span>${isToday ? '오늘' : d + '일'} <b>${won(t.spent)}</b></span><span>${isToday ? '지금' : d + '일'}까지 <b>${won(t.total)}</b></span>`;
-  $('trendDay').setAttribute('aria-valuetext', $('trendText').textContent);
+  $('trendText').innerHTML = d < trend.length ? `<span>${d}일까지 <b>${won(t.total)}</b></span><span>그날 <b>${won(t.spent)}</b></span>`
+    : `<span>${trendEnd ? `이대로면 월말에 <b>${man(Math.round(trendEnd / 10000) * 10000)}만 원</b>` : month === thisMonth() ? `오늘 <b>${won(t.spent)}</b>` : `하루 평균 <b>${won(Math.round(t.total / d))}</b>`}</span>${info.goal ? '<span>점선은 계획</span>' : ''}`;
+  $('trendDay').setAttribute('aria-valuetext', `${d}일까지 ${won(t.total)}, 그날 ${won(t.spent)}`);
 }
 function byDay(list) {
   const days = {};
@@ -242,8 +247,8 @@ function row(x) {
   const plan = x.planned ? ' · 예정' : '';
   const kind = x.type !== '지출' ? (x.type === '이체' ? '이체 · 합계 제외' : '수입') : !x.amount ? '<em>금액을 확인해 주세요</em>' : x.category === NONE ? '<em>분류해 주세요</em>' : esc(x.category);
   return `<${x.planned ? 'div class="item planned"' : `button type="button" class="item" data-id="${esc(x.id)}"`}>
-    ${badge(x.type === '지출' ? x.category : x.type)}
-    <span><strong>${esc(x.memo || x.category)}</strong><small>${PEOPLE.includes(x.who) ? face(x.who) : ''}${esc(x.who)} · ${kind}${cancelled ? ' · 취소' : ''}${plan}</small>${x.note ? `<small class="memo">${esc(x.note)}</small>` : ''}${x.answer ? `<small>답: ${esc(x.answer)}</small>` : x.asked ? `<small><em>${esc(x.asked)} · 이거 뭐예요?</em></small>` : ''}</span>
+    <span class="mark">${badge(x.type === '지출' ? x.category : x.type)}${PEOPLE.includes(x.who) ? face(x.who) : ''}</span>
+    <span><strong>${esc(x.memo || x.category)}</strong><small>${esc(x.who)} · ${kind}${cancelled ? ' · 취소' : ''}${plan}</small>${x.note ? `<small class="memo">${esc(x.note)}</small>` : ''}${x.answer ? `<small>답: ${esc(x.answer)}</small>` : x.asked ? `<small><em>${esc(x.asked)} · 이거 뭐예요?</em></small>` : ''}</span>
     <span class="money ${plus ? 'plus' : x.type === '이체' ? 'mute' : ''}">${plus ? '+' : ''}${number(Math.abs(x.amount))}</span></${x.planned ? 'div' : 'button'}>`;
 }
 
@@ -315,8 +320,13 @@ function nextAsk() {
 const unseen = () => (info.notes || []).filter(n => n.who !== me() && n.at > (localStorage.getItem('notes-seen') || ''));
 function renderNotes() {
   const list = info.notes || [], fresh = list.filter(n => n.who !== me() && n.at > seenAt);
-  const tile = n => `<button type="button" class="tile note ${{'민석': 'p0', '동주': 'p1'}[n.to] || ''}" data-id="${esc(n.id)}"><small>${PEOPLE.includes(n.who) ? face(n.who) : ''}${esc(n.who)} · ${esc(dayName(n.at.slice(0, 10)))} ${esc(n.at.slice(11, 16))}${fresh.includes(n) ? ' · <em>새 글</em>' : ''}</small>${esc(n.text)}</button>`;
-  $('noteList').innerHTML = NOTE_TO.map(to => { const mine = list.filter(n => (n.to || '공통') === to); return `<div class="day"><h2>${to}</h2>${mine.length ? `<span>${mine.length}개</span>` : ''}</div>` + (mine.map(tile).join('') || '<p class="hint">아직 적은 글이 없어요</p>'); }).join('');
+  const about = n => `<small>${esc(n.who)} · ${esc(dayName(n.at.slice(0, 10)))} ${esc(n.at.slice(11, 16))}${fresh.includes(n) ? ' <em>새 글</em>' : ''}</small>`;
+  const line = n => `<button type="button" class="item note" data-id="${esc(n.id)}"><span>${PEOPLE.includes(n.who) ? face(n.who) : ''}</span><span><strong>${esc(n.text)}</strong>${about(n)}</span></button>`;
+  const panel = (title, notes) => `<div class="panel"><h2>${title}${notes.length ? `<span>${notes.length}개</span>` : ''}</h2>${notes.map(line).join('') || '<p class="hint">아직 적은 글이 없어요</p>'}</div>`;
+  const of = to => list.filter(n => (n.to || '공통') === to), [top, ...rest] = of('공통');
+  // 가장 새 공통 글은 파란 카드에 크게 보여 준다
+  $('noteList').innerHTML = (top ? `<button type="button" class="tile hero note" data-id="${esc(top.id)}"><span class="caption">공통</span><strong>${esc(top.text)}</strong>${about(top)}</button>` : '<div class="tile hero note"><span class="caption">공통</span><strong>아직 적은 글이 없어요</strong></div>')
+    + (rest.length ? panel('지난 공통 글', rest) : '') + PEOPLE.map(p => panel(p, of(p))).join('');
   if (list.length) localStorage.setItem('notes-seen', list[0].at);
 }
 function openNote(n) {
@@ -349,10 +359,10 @@ async function loadStats() {
   $('statsTitle').textContent = `${mm}월 분석`; $('statsNext').disabled = m >= thisMonth(); stats = statsOf[m] || null; renderStats();
   try { const j = await api('stats', {month: m}), same = JSON.stringify(j) === JSON.stringify(statsOf[m]); statsOf[m] = j; if (m === month && !same) { stats = j; renderStats(); } } catch (e) { fail(e.message); if (!stats) $('statsBody').innerHTML = ''; }
 }
-const change = diff => Math.abs(diff || 0) >= 1000 ? `지난달${month === thisMonth() ? ' 이맘때' : ''}보다 ${won(Math.abs(diff))} ${diff > 0 ? '더' : '덜'}` : '';
+const change = diff => Math.abs(diff || 0) >= 1000 ? `${won(Math.abs(diff))} ${diff > 0 ? '더' : '덜'} 씀` : '';
 /* 앞의 n개만 보여 주고 나머지는 눌러서 펼친다 */
 const fold = (rows, n, box) => box(rows.slice(0, n)) + (rows.length > n ? `<details><summary>${rows.length - n}개 더 보기</summary>${box(rows.slice(n))}</details>` : '');
-const tiles = (list, changes) => fold(list.map(x => `<button type="button" class="tile" data-category="${esc(x.name)}" style="background:${look(x.name)[0]};--k:${look(x.name)[0]};--c:${look(x.name)[2]}"><span class="tile-top">${esc(x.name)}${svg(x.name)}</span><div><b>${big(x.amount, '')}</b><small>${[x.rate + '%', change(changes[x.name])].filter(Boolean).join(' · ')}</small></div></button>`), 5, rows => `<div class="bento cats">${rows.join('')}</div>`);
+const categoryRows = (list, changes) => fold(list.map(x => `<button type="button" class="item" data-category="${esc(x.name)}"><span class="mark">${badge(x.name)}</span><span><strong>${esc(x.name)}</strong><small>${[x.rate + '%', change(changes[x.name])].filter(Boolean).join(' · ')}</small></span><span class="money">${number(x.amount)}</span></button>`), 5, rows => rows.join(''));
 const bars = list => fold(list.map(x => `<li><div><span>${esc(x.name)}</span><b>${won(x.amount)}</b></div><div class="bar" aria-hidden="true"><i style="width:${Math.max(x.amount, 0) * 100 / Math.max(...list.map(o => o.amount), 1)}%"></i></div>${x.rate === undefined ? '' : `<small>${x.rate}%</small>`}</li>`), 4, rows => `<ul class="bars tile">${rows.join('')}</ul>`);
 function renderStats() {
   $('statsWho').innerHTML = segment(['함께', ...PEOPLE], statsWho || '함께');
@@ -360,10 +370,11 @@ function renderStats() {
   const r = Stats.analyze(stats, month, statsWho, today()), top = Math.max(...r.months.map(x => x.amount), 1);
   const short = n => n >= 10000 ? Math.round(n / 10000).toLocaleString('ko-KR') + '만' : n > 0 ? '1만↓' : '0';
   const done = month < thisMonth() ? month : addMonth(month, -1), has = r.months.find(x => x.month === done)?.amount > 0; // 끝난 달만 보고서가 있다
-  $('statsBody').innerHTML = `<div class="tile main"><p class="caption">${statsWho ? subject(statsWho) : '둘이'} 쓴 돈</p><p class="total">${big(r.total)}</p></div>${has ? `<button type="button" class="tile open" data-report="${done}"><span class="tile-top">${monthName(done)} 소비 보고서${svg('right')}</span></button>` : ''}
-    <h2>이런 점을 살펴보세요</h2>${fold(r.tips.map(t => `<div class="tile tip${t.good ? ' good' : ''}"><b>${esc(t.title)}</b><p>${esc(t.text)}</p></div>`), 2, rows => rows.join('')) || `<p class="hint">${r.compared ? '눈에 띄게 늘어난 지출이 없어요.' : '아직 비교할 내역이 부족해요. 한 달쯤 쌓이면 평소와 비교해서 알려 드려요.'}</p>`}
-    ${r.total > 0 ? `<h2>분류별</h2><p class="hint">누르면 어디에 썼는지 보여요.</p>${tiles(r.categories, r.changes)}<h2>카드별</h2>${bars(r.cards)}` : ''}
-    <h2>최근 6개월</h2><ol class="months tile">${r.months.map(x => `<li${x.month === month ? ' class="on"' : ''}><b>${short(x.amount)}</b><i style="height:${Math.max(x.amount, 0) * 96 / top}px" aria-hidden="true"></i><span>${Number(x.month.slice(5))}월</span></li>`).join('')}</ol>`;
+  $('statsBody').innerHTML = `<div class="tile hero"><p class="caption">${statsWho ? subject(statsWho) : '둘이'} 쓴 돈</p><p class="total">${big(r.total)}</p>
+      <ol class="months" aria-label="최근 6개월">${r.months.map(x => `<li${x.month === month ? ' class="on"' : ''}><b>${short(x.amount)}</b><i style="height:${Math.max(x.amount, 0) * 64 / top}px" aria-hidden="true"></i><span>${Number(x.month.slice(5))}월</span></li>`).join('')}</ol></div>
+    ${has ? `<button type="button" class="tile open" data-report="${done}"><span class="tile-top">${monthName(done)} 소비 보고서${svg('right')}</span></button>` : ''}
+    <div class="panel"><h2>살펴볼 점</h2>${fold(r.tips.map(t => `<div class="tip${t.good ? ' good' : ''}"><b>${esc(t.title)}</b><p>${esc(t.text)}</p></div>`), 2, rows => rows.join('')) || `<p class="hint">${r.compared ? '눈에 띄게 늘어난 지출이 없어요.' : '아직 비교할 내역이 부족해요. 한 달쯤 쌓이면 평소와 비교해서 알려 드려요.'}</p>`}</div>
+    ${r.total > 0 ? `<div class="panel"><h2>분류별</h2><p class="hint">${r.compared ? `${month === thisMonth() ? '지난달 이맘때' : '그 전달'}와 비교했어요. ` : ''}누르면 내역이 보여요.</p>${categoryRows(r.categories, r.changes)}</div><div class="panel"><h2>카드별</h2>${bars(r.cards)}</div>` : ''}`;
 }
 
 /* 분석에서 고른 분류의 그달 지출 */
@@ -371,7 +382,7 @@ let picked = '';
 function renderSpent() {
   const list = items.filter(x => x.type === '지출' && x.category === picked && (!statsWho || x.who === statsWho));
   $('spentTitle').textContent = picked;
-  $('spentBody').innerHTML = !shown ? '<div class="skeleton"></div>'.repeat(4) : `<div class="tile main"><p class="caption">${monthName(month)} · ${statsWho || '함께'} · ${list.length}건</p><p class="total">${big(sum(list))}</p></div>${byDay(list)}`;
+  $('spentBody').innerHTML = !shown ? '<div class="skeleton"></div>'.repeat(4) : `<div class="tile hero"><p class="caption">${monthName(month)} · ${statsWho || '함께'} · ${list.length}건</p><p class="total">${big(sum(list))}</p></div>${list.length ? `<div class="panel">${byDay(list)}</div>` : ''}`;
 }
 
 /* 월간 보고서: 매월 1일부터 지난달 것이 홈에 뜨고, 한 번 보면 분석 화면에서 다시 볼 수 있다 */
@@ -518,7 +529,7 @@ $('plot').oninput = e => pickDay(Number(e.target.value));
 on('people', 'button', b => { who = who === b.dataset.who ? '' : b.dataset.who; renderHome(); });
 const openItem = b => { const id = b.dataset.id, x = {...[...items, ...found].find(i => i.id === id), ...(info.asks || []).find(i => i.id === id)}; draft = {...x, amount: Math.abs(x.amount), cancelled: x.amount < 0, remember: x.canRemember && x.category === NONE}; open('detail'); };
 on('items', 'button.item, button.more', b => { if (b.matches('.more')) { more = true; renderHome(); } else openItem(b); }); on('searchBody', 'button.item', openItem); on('spentBody', 'button.item', openItem);
-on('statsBody', 'button.tile', b => { if (b.dataset.report) return openReport(b.dataset.report); picked = b.dataset.category; open('spent'); });
+on('statsBody', 'button', b => { if (b.dataset.report) return openReport(b.dataset.report); picked = b.dataset.category; open('spent'); });
 $('add').onclick = () => { draft = {type: '지출', amount: 0, category: NONE, card: '', memo: '', date: today(), who: me()}; open('amount'); };
 
 const setAmount = n => { if (n <= MAX) { draft.amount = n; renderAmount(); } };

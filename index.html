@@ -23,21 +23,20 @@
       <button id="calendarOpen" class="icon end" type="button" aria-label="달력으로 보기"></button>
       <button id="searchOpen" class="icon" type="button" aria-label="내역 찾기"></button>
     </header>
-    <div class="tile main">
-      <p id="caption" class="caption"></p>
+    <div class="tile hero">
+      <div class="tile-top"><p id="caption"></p><span id="pill"></span></div>
       <p id="total" class="total"></p>
       <button id="goal" type="button"></button>
       <div id="trend">
-        <p id="trendText"></p>
         <div id="plot"></div>
-        <div id="axis"></div>
+        <p id="trendText"></p>
       </div>
     </div>
     <div id="people" class="bento"></div>
     <p id="flow" class="tile"></p>
     <div id="todo" class="bento"></div>
     <div id="calendar" class="tile" hidden></div>
-    <div id="items" aria-live="polite"></div>
+    <div id="items" class="panel" aria-live="polite"></div>
   </section>
 
   <section id="amount" class="page" hidden>
@@ -112,9 +111,9 @@
   </section>
 
   <section id="notes" class="page tab" hidden>
-    <h1 tabindex="-1">공지</h1>
-    <p class="hint">공통, 민석, 동주로 나눠 적고 둘 다 볼 수 있어요. 누르면 고치거나 지울 수 있어요.</p>
+    <header class="monthbar"><h1 tabindex="-1">공지</h1></header>
     <div id="noteList" aria-live="polite"></div>
+    <p class="hint">둘 다 볼 수 있고, 누르면 고치거나 지울 수 있어요.</p>
   </section>
 
   <section id="settings" class="page tab" hidden>
