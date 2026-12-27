@@ -164,12 +164,12 @@ function renderHome() {
   // 목표가 있으면 남은 돈을, 없으면 쓴 돈을 가장 크게 보여 준다
   $('caption').textContent = future ? '나갈 예정인 돈' : !goal ? '둘이 쓴 돈' : out > goal ? '목표를 넘은 돈' : now ? '목표까지 남은 돈' : '목표에서 남긴 돈';
   $('total').innerHTML = big(aim ? Math.abs(goal - out) : out);
-  // 계획은 목표를 그달 날수로 똑같이 나눠 쓰는 속도
-  const gap = Math.round((goal * Number(today().slice(8)) / Stats.lastDay(month) - out) / 10000) * 10000;
-  $('pill').hidden = !aim;
-  $('pill').textContent = !now || rate >= 90 ? `목표의 ${rate}%` : gap ? `계획보다 ${man(gap)}만 원 ${gap > 0 ? '덜' : '더'} 썼어요` : '계획만큼 썼어요';
-  $('pill').classList.toggle('warn', now ? rate >= 90 || gap < 0 : out > goal);
   $('trend').hidden = future; if (!future) renderTrend(spent);
+  // 그래프 밑의 월말 예상과 같은 금액으로 견준다. 예상이 없는 월초와 말일, 이미 넘은 달은 목표의 몇 %인지
+  const guess = now && trendEnd && out <= goal, gap = goal - trendEnd;
+  $('pill').hidden = !aim;
+  $('pill').textContent = !guess ? `목표의 ${rate}%` : gap ? `이대로면 ${man(gap)}만 원 ${gap > 0 ? '남아요' : '넘어요'}` : '이대로면 목표에 딱 맞아요';
+  $('pill').classList.toggle('warn', guess ? gap < 0 : now ? rate >= 90 : out > goal);
   $('goal').hidden = !goal && month < thisMonth();
   $('goal').innerHTML = goal ? `<span>목표 ${won(goal)}${future ? `의 ${rate}%` : ` 중 ${won(out)} 썼어요`}</span>${svg('edit')}` : `<span>${m}월 목표 정하기</span>${svg('right')}`;
   $('people').innerHTML = PEOPLE.map((p, i) => `<button type="button" class="tile p${i}" data-who="${p}" aria-pressed="${who === p}" aria-label="${p} ${won(by[i])}, ${p} 내역만 보기"><span class="tile-top">${p}${face(p)}</span><b>${big(by[i], '')}</b></button>`).join('');
@@ -202,7 +202,8 @@ function renderTrend(spent) {
   const now = month === thisMonth(), days = Stats.lastDay(month), goal = info.goal;
   trend = Stats.trend(spent, month, today());
   const last = trend[trend.length - 1];
-  trendEnd = now && last.day < days ? Stats.forecast(spent.map(x => ({...x, split: / \(할부 \d+\/\d+\)$/.test(x.memo)})), info.planned, today()) : 0;
+  trendEnd = now && last.day < days ? Stats.forecast(spent.map(x => ({...x, split: / \(할부 \d+\/\d+\)$/.test(x.memo)})), info.planned, today(), info.last ? '' : items.reduce((a, x) => !a || x.date < a ? x.date : a, '')) : 0;
+  trendEnd = Math.round(trendEnd / 10000) * 10000;
   trendY = Math.max(goal, ...trend.map(t => t.total), 1) * 1.2;
   const x = d => (d * 100 / days).toFixed(2), y = n => (100 - Math.max(n, 0) * 100 / trendY).toFixed(2);
   const line = 'M0 100L' + trend.map(t => x(t.day) + ' ' + y(t.total)).join('L');
@@ -215,7 +216,7 @@ function pickDay(d) {
   $('dot').style.left = d * 100 / Stats.lastDay(month) + '%'; $('dot').style.top = 100 - Math.max(t.total, 0) * 100 / trendY + '%';
   $('trendDay').value = d;
   $('trendText').innerHTML = d < trend.length ? `<span>${d}일까지 <b>${won(t.total)}</b></span><span>그날 <b>${won(t.spent)}</b></span>`
-    : `<span>${trendEnd ? `이대로면 월말에 <b>${man(Math.round(trendEnd / 10000) * 10000)}만 원</b>` : month === thisMonth() ? `오늘 <b>${won(t.spent)}</b>` : `하루 평균 <b>${won(Math.round(t.total / d))}</b>`}</span>${info.goal ? '<span>점선은 계획</span>' : ''}`;
+    : `<span>${trendEnd ? `이대로면 월말에 <b>${man(trendEnd)}만 원</b>` : month === thisMonth() ? `오늘 <b>${won(t.spent)}</b>` : `하루 평균 <b>${won(Math.round(t.total / d))}</b>`}</span>${info.goal ? '<span>점선은 계획</span>' : ''}`;
   $('trendDay').setAttribute('aria-valuetext', `${d}일까지 ${won(t.total)}, 그날 ${won(t.spent)}`);
 }
 function byDay(list) {

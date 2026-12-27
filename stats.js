@@ -17,11 +17,12 @@ const Stats = (() => {
     }).filter(x => x.amount || x.diff).sort((a, b) => b.amount - a.amount);
   }
 
-  /* 이 속도로 쓸 때 월말에 닿을 금액. 고정 지출, 할부, 큰 결제는 되풀이된다고 보지 않는다. 월초 엿새는 자료가 적어 0 */
+  /* 이 속도로 쓸 때 월말에 닿을 금액. 고정 지출, 할부, 큰 결제는 되풀이된다고 보지 않는다. 월초 엿새는 자료가 적어 0.
+     first: 가계부를 처음 적은 날. 이번 달에 시작했으면 그날부터만 하루 평균을 낸다 */
   const isUsual = x => x.source !== '고정' && !x.split && Math.abs(x.amount) < BIG;
-  function forecast(all, planned, today) {
-    const passed = day(today), left = lastDay(today.slice(0, 7)) - passed;
-    return passed < 7 ? 0 : sum(all) + sum(planned) + sum(all.filter(x => isUsual(x) && day(x.date) <= passed)) / passed * left;
+  function forecast(all, planned, today, first = '') {
+    const passed = day(today), start = first.slice(0, 7) === today.slice(0, 7) ? day(first) : 1, left = lastDay(today.slice(0, 7)) - passed;
+    return passed < 7 ? 0 : sum(all) + sum(planned) + sum(all.filter(x => isUsual(x) && day(x.date) <= passed)) / (passed - start + 1) * left;
   }
   /* 1일부터 날마다 쌓인 금액. 이번 달은 오늘까지만 */
   function trend(all, month, today) {
@@ -47,7 +48,7 @@ const Stats = (() => {
     }
     const usual = now.filter(isUsual); // 날마다 되풀이되는 소비
     if (current && !who && data.goal && left > 0) {
-      const planned = sum(data.planned), room = data.goal - sum(all) - planned, expected = forecast(all, data.planned, today);
+      const planned = sum(data.planned), room = data.goal - sum(all) - planned, expected = forecast(all, data.planned, today, data.first);
       if (room <= 0) tips.push({title: '이번 달 목표를 다 썼어요', text: planned ? `아직 안 나간 고정 지출 ${won(planned)}까지 더하면 목표보다 ${won(-room)} 많아요. 급하지 않은 지출은 다음 달로 미뤄 보세요.` : '급하지 않은 지출은 다음 달로 미뤄 보세요.'});
       else if (expected > data.goal) tips.push({title: `이대로면 목표를 ${won(expected - data.goal)} 넘어요`, text: `남은 ${left}일은 하루 ${won(Math.floor(room / left / 100) * 100)} 안으로 쓰면 목표를 지킬 수 있어요. 고정 지출과 할부는 미리 뺀 금액이에요.`});
     }
