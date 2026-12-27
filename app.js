@@ -386,10 +386,10 @@ async function loadReport() {
   body.innerHTML = `<div class="tile main"><p class="caption">둘이 쓴 돈</p><p class="total">${big(r.total)}</p><p class="caption">${r.before === null ? '' : versus(r.diff, r.before)}</p></div>
     ${r.goal ? `<div class="tile tip${left >= 0 ? ' good' : ''}"><b>${left >= 0 ? '목표를 지켰어요' : `목표를 ${won(-left)} 넘었어요`}</b><p>목표 ${won(r.goal)}${left > 0 ? `에서 ${won(left)} 남겼어요.` : left ? '보다 많이 썼어요.' : '을 딱 맞게 썼어요.'}</p></div>` : ''}
     <div class="bento">${r.people.map((p, i) => `<div class="tile p${i}"><span class="tile-top">${p.name}${face(p.name)}</span><div><b>${big(p.amount, '')}</b>${p.diff === null ? '' : `<small>${Math.abs(p.diff) < 1000 ? '그 전달과 비슷' : `${won(Math.abs(p.diff))} ${p.diff > 0 ? '더' : '덜'} 씀`}</small>`}</div></div>`).join('')}</div>
-    ${r.kept.length ? `<h2>지난 조언을 지켰나요?</h2>${r.kept.map(k => `<div class="tile tip${k.amount <= k.cap ? ' good' : ''}"><b>${esc(k.name || '전체 지출')}: ${k.amount <= k.cap ? '지켰어요' : won(k.amount - k.cap) + ' 넘었어요'}</b><p>${won(k.cap)} 안으로 써 보자고 했고, ${won(k.amount)} 썼어요.</p></div>`).join('')}` : ''}
+    ${r.kept.length ? `<h2>지난 조언을 지켰나요?</h2>${r.kept.some(k => k.name) ? '<p class="hint">분류별 금액은 한 번에 10만 원 이상 쓴 돈과 할부, 고정 지출을 뺀 거예요.</p>' : ''}${r.kept.map(k => `<div class="tile tip${k.amount <= k.cap ? ' good' : ''}"><b>${esc(k.name || '전체 지출')}: ${k.amount <= k.cap ? '지켰어요' : won(k.amount - k.cap) + ' 넘었어요'}</b><p>${won(k.cap)} 안으로 써 보자고 했고, ${won(k.amount)} 썼어요.</p></div>`).join('')}` : ''}
     <h2>그 전달과 달라진 점</h2>${r.before === null ? `<p class="hint">${r.since ? `${dayName(r.since)}부터 적기 시작해서` : '그 전달 내역이 부족해서'} 아직 비교할 수 없어요. 두 달을 꽉 채워 적으면 비교해 드려요.</p>` : (r.up.length ? `<h3>늘었어요</h3>${rows(r.up)}` : '') + (r.down.length ? `<h3>줄었어요</h3>${rows(r.down)}` : '') || '<p class="hint">크게 달라진 분류가 없어요.</p>'}
     ${r.shops.length ? `<h2>가장 많이 쓴 곳</h2>${bars(r.shops)}` : ''}
-    <h2>${monthName(addMonth(m, 1))}에는 이렇게 아껴 보세요</h2>${r.save.map(t => `<div class="tile tip"><b>${esc(t.title)}</b><p>${esc(t.text)}</p></div>`).join('') || '<p class="hint">따로 줄일 만한 지출이 보이지 않아요. 지금처럼 쓰면 돼요.</p>'}
+    <h2>${monthName(addMonth(m, 1))}에는 이렇게 아껴 보세요</h2>${r.save.some(t => t.name) ? '<p class="hint">분류별 금액은 한 번에 10만 원 이상 쓴 돈과 할부, 고정 지출을 뺀 거예요.</p>' : ''}${r.save.map(t => `<div class="tile tip"><b>${esc(t.title)}</b><p>${esc(t.text)}</p></div>`).join('') || '<p class="hint">따로 줄일 만한 지출이 보이지 않아요. 지금처럼 쓰면 돼요.</p>'}
     ${r.unsorted > 0 ? `<p class="hint">분류하지 않은 지출이 ${won(r.unsorted)} 있어요. 분류하면 보고서가 더 정확해져요.</p>` : ''}`;
   if (m === addMonth(thisMonth(), -1)) { localStorage.setItem('report-seen', m); renderHome(); }
 }
@@ -492,7 +492,7 @@ $('plot').onpointerdown = $('plot').onpointermove = e => { if (e.type === 'point
 $('plot').oninput = e => pickDay(Number(e.target.value));
 on('people', 'button', b => { who = who === b.dataset.who ? '' : b.dataset.who; renderHome(); });
 const openItem = b => { const id = b.dataset.id, x = {...[...items, ...found].find(i => i.id === id), ...(info.asks || []).find(i => i.id === id)}; draft = {...x, amount: Math.abs(x.amount), cancelled: x.amount < 0, remember: x.canRemember && x.category === NONE}; open('detail'); };
-on('items', 'button.item', openItem); on('items', 'button.more', () => { more = true; renderHome(); }); on('searchBody', 'button.item', openItem); on('spentBody', 'button.item', openItem);
+on('items', 'button.item, button.more', b => { if (b.matches('.more')) { more = true; renderHome(); } else openItem(b); }); on('searchBody', 'button.item', openItem); on('spentBody', 'button.item', openItem);
 on('statsBody', 'button.tile', b => { if (b.dataset.report) return openReport(b.dataset.report); picked = b.dataset.category; open('spent'); });
 $('add').onclick = () => { draft = {type: '지출', amount: 0, category: NONE, card: '', memo: '', date: today(), who: me()}; open('amount'); };
 
