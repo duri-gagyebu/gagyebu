@@ -25,6 +25,13 @@ const ICONS = {
   '쇼핑': '<path class="f" d="M6 8.500h12l1 10.300a2.200 2.200 0 0 1-2.200 2.400H7.200A2.200 2.200 0 0 1 5 18.800z"/><path d="M9 10V7a3 3 0 0 1 6 0v3"/>',
   '여가': '<path class="f" d="M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4z"/><path class="c" d="M14 9v.01M14 12v.01M14 15v.01"/>',
   '기타': '<circle class="f" cx="5.500" cy="12" r="2.200"/><circle class="f" cx="12" cy="12" r="2.200"/><circle class="f" cx="18.500" cy="12" r="2.200"/>',
+  '장보기': '<path class="f" d="M3 10h18l-1.800 8.800a2.200 2.200 0 0 1-2.200 1.700H7a2.200 2.200 0 0 1-2.200-1.700z"/><path d="M7.500 10 11 4M16.500 10 13 4"/><path class="c" d="M9.500 13.500v3.500M14.500 13.500v3.500"/>',
+  '미용': '<circle class="f" cx="6.500" cy="17.500" r="3.300"/><circle class="f" cx="17.500" cy="17.500" r="3.300"/><circle class="k" cx="6.500" cy="17.500" r="1.200"/><circle class="k" cx="17.500" cy="17.500" r="1.200"/><path d="M8.500 15 16 3.500M15.500 15 8 3.500"/>',
+  '여행': '<rect class="f" x="4" y="8" width="16" height="12.500" rx="3"/><path d="M9 8V5.500A1.500 1.500 0 0 1 10.500 4h3A1.500 1.500 0 0 1 15 5.500V8"/><path class="c" d="M9 11.500v5.500M15 11.500v5.500"/>',
+  '주유·차량': '<path class="f" d="M5 11l1.700-4.700A2 2 0 0 1 8.600 5h6.800a2 2 0 0 1 1.900 1.300L19 11a2 2 0 0 1 2 2v4.500H3V13a2 2 0 0 1 2-2z"/><path class="c" d="M7.500 10.500 8.600 7.500h6.800l1.100 3z"/><path d="M6.500 18v2M17.500 18v2" stroke-width="3"/>',
+  '공과금': '<path class="f" d="M13.500 2.500 5 13.500h5.500L9.500 21.500 19 10h-5.800z"/>',
+  '구독료': '<rect class="f" x="3" y="4.500" width="18" height="13" rx="3"/><path class="k" d="M10 8v6l5-3z"/><path d="M8.500 20.500h7"/>',
+  '보험': '<path class="f" d="M12 2.800 20 6v5.500c0 4.800-3.300 8-8 9.700-4.700-1.700-8-4.900-8-9.700V6z"/><path class="c" d="M8.500 11.800l2.500 2.500 4.500-4.800"/>',
   [NONE]: '<path d="M8.500 9a3.500 3.500 0 1 1 5 3.200c-1 .5-1.500 1.200-1.500 2.300M12 18.500h.01" stroke-width="2.800"/>',
   '수입': '<path d="M12 4v12M6.500 11 12 16.500 17.500 11M5 20.500h14" stroke-width="2.600"/>',
   '이체': '<path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/>',
@@ -41,7 +48,7 @@ const ICONS = {
 const svg = name => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] || ICONS.tag}</svg>`;
 
 /* 분류마다 정해 둔 바탕색, 도형(꽃잎 수), 그림 색 */
-const LOOK = {'식비': ['#ffe4d0', 8, '#c2500f'], '카페·간식': ['#f3e6da', 12, '#8a5a36'], '생활용품': ['#d8f0f3', 5, '#14727f'], '교통': ['#dce7ff', 4, '#2a5fd0'], '주거·관리비': ['#e0f0d8', 6, '#3f7a2c'], '통신': ['#d5f2e8', 5, '#0f7a66'], '의료': ['#ffe0e0', 4, '#c23b3b'], '경조사': ['#fbe0ef', 8, '#b03a7c'], '쇼핑': ['#e9e1ff', 6, '#6a43c9'], '여가': ['#fcecc8', 12, '#8f6400'], '수입': ['#dce7ff', 12, '#1b64da']};
+const LOOK = {'식비': ['#ffe4d0', 8, '#c2500f'], '카페·간식': ['#f3e6da', 12, '#8a5a36'], '생활용품': ['#d8f0f3', 5, '#14727f'], '교통': ['#dce7ff', 4, '#2a5fd0'], '주거·관리비': ['#e0f0d8', 6, '#3f7a2c'], '통신': ['#d5f2e8', 5, '#0f7a66'], '의료': ['#ffe0e0', 4, '#c23b3b'], '경조사': ['#fbe0ef', 8, '#b03a7c'], '쇼핑': ['#e9e1ff', 6, '#6a43c9'], '여가': ['#fcecc8', 12, '#8f6400'], '장보기': ['#e6f2cf', 6, '#557316'], '미용': ['#ffe0ea', 12, '#b8336a'], '여행': ['#d3eefa', 5, '#15698f'], '주유·차량': ['#e0e4f5', 4, '#47558f'], '공과금': ['#fdf0b8', 8, '#7d6300'], '구독료': ['#f1dffb', 5, '#8436ad'], '보험': ['#d3efe0', 6, '#1f7350'], '수입': ['#dce7ff', 12, '#1b64da']};
 const look = name => LOOK[name] || ['#e8ecf3', 8, '#566074'];
 const petals = {4: .09, 5: .08, 6: .07, 8: .07, 12: .045};
 const flower = n => 'M' + Array.from({length: n * 14}, (_, i) => { const t = i * 2 * Math.PI / (n * 14), r = 48 * (1 - petals[n] + petals[n] * Math.cos(n * t)); return (50 + r * Math.cos(t)).toFixed(1) + ' ' + (50 + r * Math.sin(t)).toFixed(1); }).join('L') + 'z';
@@ -107,19 +114,28 @@ async function busy(button, text, work) {
   try { await work(); } catch (e) { fail(e.message); } finally { button.disabled = false; button.textContent = label; }
 }
 
-async function load() {
+let loading = 0, shown = ''; // 지금 화면에 그려진 답
+function apply(j) {
+  shown = JSON.stringify(j);
+  items = j.items.sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt)); cats = j.categories; info = j; renderHome(); if (!$('notes').hidden) renderNotes();
+}
+async function load(quiet) {
   const no = ++loadNo;
+  loading++;
   try {
     const j = await api('list', {month});
-    if (no !== loadNo) return; // 그사이 다른 달로 넘어갔으면 버린다
-    items = j.items.sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt)); cats = j.categories; info = j; $('error').hidden = true; renderHome(); if (!$('notes').hidden) renderNotes();
-  } catch (e) { if (no === loadNo) fail(e.message, true); }
+    if (no !== loadNo || (quiet && !idle())) return; // 그사이 다른 달로 넘어갔거나 적기 시작했으면 버린다
+    $('error').hidden = true;
+    if (!quiet || JSON.stringify(j) !== shown) apply(j); // 바뀐 게 없으면 다시 그리지 않는다
+    if (month === thisMonth()) try { localStorage.setItem('budget-list', JSON.stringify({month, j})); } catch {}
+  } catch (e) { if (no === loadNo && !quiet) fail(e.message, true); } finally { loading--; }
 }
+const idle = () => !document.hidden && connected() && !document.querySelector('dialog[open]') && !($('home').hidden && $('notes').hidden);
 
 /* 홈 */
 function moveMonth(n) {
   month = addMonth(month, n);
-  items = []; day = ''; info = {...info, planned: [], goal: 0}; renderHome(); $('items').innerHTML = '<div class="skeleton"></div>'.repeat(4); load();
+  shown = ''; items = []; day = ''; info = {...info, planned: [], goal: 0}; renderHome(); $('items').innerHTML = '<div class="skeleton"></div>'.repeat(4); load();
 }
 function dayName(date) {
   if (date === today()) return '오늘';
@@ -370,8 +386,9 @@ on('noteList', 'button.note', b => openNote(info.notes.find(n => n.id === b.data
 $('noteCancel').onclick = () => $('noteBox').close();
 $('noteSave').onclick = () => $('noteInput').value.trim() ? sendNote($('noteSave'), 'note', {id: note?.id, who: me(), text: $('noteInput').value}, '공지를 저장했어요') : $('noteInput').focus();
 $('noteRemove').onclick = () => sendNote($('noteRemove'), 'noteDelete', {id: note.id}, '공지를 지웠어요');
-// 앱을 다시 꺼내 볼 때 상대가 적은 내용과 새 결제를 불러온다
-document.addEventListener('visibilitychange', () => { if (!document.hidden && connected() && !document.querySelector('dialog[open]') && !($('home').hidden && $('notes').hidden)) load(); });
+// 앱을 다시 꺼내 볼 때, 그리고 보고 있는 동안 15초마다 새 결제와 상대가 적은 내용을 불러온다
+document.addEventListener('visibilitychange', () => { if (idle()) load(); });
+setInterval(() => { if (idle() && !loading) load(true); }, 15000);
 $('calendarOpen').innerHTML = svg('calendar'); $('searchOpen').innerHTML = svg('search');
 $('calendarOpen').onclick = () => { calendar = !calendar; day = ''; renderHome(); if (calendar) $('calendar').scrollIntoView({block: 'center'}); };
 on('calendar', 'button', b => { day = day === b.dataset.day ? '' : b.dataset.day; renderHome(); });
@@ -423,7 +440,7 @@ const saveGoal = (button, amount) => busy(button, '저장하고 있어요', asyn
 });
 $('goalSave').onclick = () => saveGoal($('goalSave'), goalNumber());
 $('goalClear').onclick = () => info.goal ? saveGoal($('goalClear'), 0) : $('goalBox').close();
-$('retry').onclick = load;
+$('retry').onclick = () => load();
 // 그래프를 누르거나 옆으로 밀면 그날까지 쓴 돈이 보인다
 $('plot').onpointerdown = $('plot').onpointermove = e => { if (e.type === 'pointermove' && e.pointerType === 'mouse' && !e.buttons) return; const box = $('plot').getBoundingClientRect(); pickDay(Math.min(Math.max(Math.ceil((e.clientX - box.left) / box.width * Stats.lastDay(month)), 1), trend.length)); };
 $('plot').oninput = e => pickDay(Number(e.target.value));
@@ -490,6 +507,10 @@ $('saveSettings').onclick = () => busy($('saveSettings'), '연결하고 있어�
 try { cfg = JSON.parse(localStorage.getItem('budget-config')) || {}; } catch {}
 history.replaceState({page: 'home', depth: 0}, '');
 renderHome();
-if (connected()) { show('home'); $('items').innerHTML = '<div class="skeleton"></div>'.repeat(4); load(); }
+if (connected()) { show('home'); $('items').innerHTML = '<div class="skeleton"></div>'.repeat(4);
+  // 지난번에 본 내역을 먼저 보여 주고, 그동안 새 내역을 불러온다
+  try { const last = JSON.parse(localStorage.getItem('budget-list')); if (last?.month === month) apply(last.j); } catch {}
+  load();
+}
 else show('settings');
 })();
