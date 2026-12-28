@@ -13,7 +13,7 @@ html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 "Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;letter-spacing:-.02em;word-break:keep-all;overflow-wrap:anywhere;font-variant-numeric:tabular-nums;-webkit-tap-highlight-color:transparent}
 main{max-width:480px;min-height:100%;margin:auto;position:relative;isolation:isolate}
 main::before{content:"";position:absolute;z-index:-1;inset:0 0 auto;height:520px;background:radial-gradient(closest-side,#a9c7ff,transparent) -110px -130px/420px 420px no-repeat,radial-gradient(closest-side,#ffd3b3,transparent) calc(100% + 110px) -110px/380px 380px no-repeat,radial-gradient(closest-side,#ddd4ff,transparent) 50% 90px/420px 340px no-repeat;opacity:.25}
-main>section{padding:calc(10px + var(--top)) 14px calc(130px + var(--bottom));animation:enter .35s ease-out}
+main>section{padding:calc(10px + var(--top)) 14px calc(130px + var(--bottom));animation:enter .2s ease-out}
 @keyframes enter{from{opacity:0;transform:translateY(12px)}}
 h1,h2,p,ul,ol{margin:0;padding:0;list-style:none}
 h1:focus{outline:0}

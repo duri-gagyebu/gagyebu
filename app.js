@@ -73,7 +73,7 @@ const big = (n, unit = '원') => `<span class="fit" style="--n:${number(n).lengt
 const subject = p => p === '민석' ? '민석이' : '동주가';
 
 let cfg = {}, items = [], cats = [], month = today().slice(0, 7), who = '', draft = {}, homeY = 0, loadNo = 0, queue = [];
-let info = {planned: [], upcoming: 0, goal: 0, lastAlert: {}, cards: [], asks: [], notes: []}, stats = null, more = false, statsWho = '', calendar = false, day = '', found = [], searchNo = 0, askQueue = [], note = null, seenAt = '';
+let info = {planned: [], upcoming: 0, goal: 0, lastAlert: {}, cards: [], asks: [], notes: []}, more = false, statsWho = '', calendar = false, day = '', found = [], searchNo = 0, askQueue = [], note = null, seenAt = '';
 const thisMonth = () => today().slice(0, 7);
 const addMonth = (m, n) => { const [y, mm] = m.split('-').map(Number); return new Date(Date.UTC(y, mm - 1 + n, 1)).toISOString().slice(0, 7); };
 
@@ -135,7 +135,9 @@ async function load(quiet) {
     const j = await api('list', {month, fast: !quiet}); // 처음에는 서버가 기억한 답을 바로 받고, 시트는 15초마다 다시 읽는다
     if (no !== loadNo || (quiet && !idle())) return; // 그사이 다른 달로 넘어갔거나 적기 시작했으면 버린다
     $('error').hidden = true; lists[month] = j;
-    if (!quiet || JSON.stringify(j) !== shown) apply(j); // 바뀐 게 없으면 다시 그리지 않는다
+    if (quiet && JSON.stringify(j) === shown) return; // 바뀐 게 없으면 다시 그리지 않는다
+    apply(j);
+    if (!$('home').hidden && month <= thisMonth()) fetchStats(month).catch(() => {}); // 분석을 누르면 바로 보이게
     if (month === thisMonth()) try { localStorage.setItem('budget-list', JSON.stringify({month, j})); } catch {}
   } catch (e) { if (no === loadNo && !quiet) fail(e.message, true); } finally { loading--; }
 }
@@ -356,11 +358,24 @@ async function search() {
   } catch (e) { if (no === searchNo) { $('searchBody').innerHTML = ''; fail(e.message); } }
 }
 
-/* 소비 분석 */
+/* 소비 분석. 서버가 답하는 데 2초쯤 걸려서 홈을 보는 동안 미리 받아 두고, 받아 둔 답을 먼저 보여 준다 */
+let asked = 0;
+const got = {};
+async function fetchStats(m) {
+  const no = ++asked, j = await api('stats', {month: m});
+  if (no < got[m]) return; // 늦게 온 예전 답
+  got[m] = no;
+  if (JSON.stringify(j) === JSON.stringify(statsOf[m])) return;
+  statsOf[m] = j;
+  try { localStorage.setItem('budget-stats', JSON.stringify(Object.fromEntries([thisMonth(), addMonth(thisMonth(), -1)].map(x => [x, statsOf[x]])))); } catch {}
+  if (!$('stats').hidden && m === month) renderStats();
+  if (!$('report').hidden && m === reportMonth) renderReport();
+}
 async function loadStats() {
-  const m = month, [, mm] = m.split('-').map(Number);
-  $('statsTitle').textContent = `${mm}월 분석`; $('statsNext').disabled = m >= thisMonth(); stats = statsOf[m] || null; renderStats();
-  try { const j = await api('stats', {month: m}), same = JSON.stringify(j) === JSON.stringify(statsOf[m]); statsOf[m] = j; if (m === month && !same) { stats = j; renderStats(); } } catch (e) { fail(e.message); if (!stats) $('statsBody').innerHTML = ''; }
+  const m = month, before = addMonth(m, -1);
+  $('statsTitle').textContent = `${Number(m.slice(5))}월 분석`; $('statsNext').disabled = m >= thisMonth(); renderStats();
+  if (!statsOf[before]) fetchStats(before).catch(() => {}); // 지난달로 넘기거나 지난달 보고서를 열 때 바로 보이게
+  try { await fetchStats(m); } catch (e) { if (m !== month) return; fail(e.message); if (!statsOf[m]) $('statsBody').innerHTML = ''; }
 }
 /* 앞의 n개만 보여 주고 나머지는 눌러서 펼친다 */
 const fold = (rows, n, box) => box(rows.slice(0, n)) + (rows.length > n ? `<details><summary>${rows.length - n}개 더 보기</summary>${box(rows.slice(n))}</details>` : '');
@@ -379,6 +394,7 @@ const shareRows = (key, list, changes = {}) => fold(list.map(x => { const [back,
 const bars = list => fold(list.map(x => `<li><div><span>${esc(x.name)}</span><b>${won(x.amount)}</b></div><div class="bar" aria-hidden="true"><i style="width:${Math.max(x.amount, 0) * 100 / Math.max(...list.map(o => o.amount), 1)}%"></i></div></li>`), 4, rows => `<ul class="bars tile">${rows.join('')}</ul>`);
 function renderStats() {
   $('statsWho').innerHTML = segment(['함께', ...PEOPLE], statsWho || '함께');
+  const stats = statsOf[month];
   if (!stats) { $('statsBody').innerHTML = '<div class="skeleton"></div>'.repeat(5); return; }
   const r = Stats.analyze(stats, month, statsWho, today()), top = Math.max(...r.months.map(x => x.amount), 1);
   const short = n => n >= 10000 ? Math.round(n / 10000).toLocaleString('ko-KR') + '만' : n > 0 ? '1만↓' : '0';
@@ -419,11 +435,13 @@ const compareTable = (r, m) => {
     <tbody>${list.map(c => `<tr>${row(badge(c.icon || c.name) + esc(c.name), c)}</tr>`).join('')}</tbody><tfoot><tr>${row('합계', {amount: r.total, before: r.before, diff: r.diff})}</tr></tfoot></table></div>`;
 };
 async function loadReport() {
-  const m = reportMonth, body = $('reportBody');
-  $('reportTitle').textContent = `${monthName(m)} 소비 보고서`; body.innerHTML = '<div class="skeleton"></div>'.repeat(5);
-  let r;
-  try { r = Stats.report(await api('stats', {month: m}), m, today()); } catch (e) { if (m === reportMonth) { body.innerHTML = ''; fail(e.message); } return; }
-  if (m !== reportMonth) return;
+  const m = reportMonth;
+  $('reportTitle').textContent = `${monthName(m)} 소비 보고서`;
+  if (statsOf[m]) renderReport(); else $('reportBody').innerHTML = '<div class="skeleton"></div>'.repeat(5);
+  try { await fetchStats(m); } catch (e) { if (m !== reportMonth) return; fail(e.message); if (!statsOf[m]) $('reportBody').innerHTML = ''; }
+}
+function renderReport() {
+  const m = reportMonth, body = $('reportBody'), r = Stats.report(statsOf[m], m, today());
   const two = r.before !== null, rate = r.goal ? Math.round(r.total * 100 / r.goal) : 0, over = r.goal > 0 && r.total > r.goal;
   const sky = r.goal ? (over ? '비' : '맑음') : !two || Math.abs(r.diff) < r.before * .03 ? '구름 조금' : r.diff < 0 ? '맑음' : '비';
   const share = r.total > 0 ? Math.min(100, Math.max(0, Math.round(r.people[0].amount * 100 / r.total))) : 50;
@@ -607,6 +625,7 @@ renderHome();
 if (connected()) { show('home'); $('items').innerHTML = '<div class="skeleton"></div>'.repeat(4);
   // 지난번에 본 내역을 먼저 보여 주고, 그동안 새 내역을 불러온다
   try { const last = JSON.parse(localStorage.getItem('budget-list')); if (last?.month === month) apply(last.j); } catch {}
+  try { Object.assign(statsOf, JSON.parse(localStorage.getItem('budget-stats'))); } catch {}
   load();
 }
 else show('settings');
